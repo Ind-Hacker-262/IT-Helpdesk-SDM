@@ -24,7 +24,7 @@ export default function LoginPage() {
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10 sm:py-14">
         <div className="mb-5 flex justify-center">
-          <BrandLogo variant="banner" className="max-w-xs" />
+          <BrandLogo className="max-w-xs" />
         </div>
         <GlassPanel
           title="Operator Sign In"

@@ -30,7 +30,7 @@ export default function RootLayout({
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
         <AmbientBackdrop />
-        {children}
+        <div className="relative z-10">{children}</div>
         <Toaster position="bottom-right" richColors closeButton />
       </body>
     </html>

@@ -13,7 +13,12 @@ export default function HomePage() {
       <header className="border-b border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <BrandLogo variant="compact" />
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
+              <QrCode className="size-4" aria-hidden="true" />
+            </span>
+            <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+              SDM IT Helpdesk
+            </span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
@@ -38,7 +43,7 @@ export default function HomePage() {
               Scan a registered equipment QR label to report one or more issues, or track an existing ticket using your reference and tracking code.
             </p>
           </div>
-          <BrandLogo variant="banner" className="md:max-w-xs lg:max-w-sm" />
+          <BrandLogo className="md:max-w-xs lg:max-w-sm" />
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-12">

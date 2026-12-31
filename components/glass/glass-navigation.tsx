@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  Activity,
   Bell,
   Building2,
   Clock,
@@ -20,7 +21,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { BrandLogo } from "@/components/brand/brand-logo";
 import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { cn } from "@/lib/utils";
 import { GlassPopover } from "./glass-popover";
@@ -140,8 +140,16 @@ export function GlassNavigation({
     <div className="min-h-dvh w-full overflow-x-clip">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--glass-border)] px-3.5">
-          <BrandLogo variant="compact" />
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--glass-border)] px-4">
+          <span className="inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
+            <Activity className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+              SDM IT Helpdesk
+            </p>
+            <p className="truncate text-xs text-[var(--text-muted)]">{workspaceTitle}</p>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-4">
