@@ -6,7 +6,7 @@ export function BrandLogo({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "glass-surface inline-block w-full max-w-md overflow-hidden rounded-[var(--radius-lg)] p-2",
+        "glass-surface glass-interactive inline-block w-full max-w-md overflow-hidden rounded-[var(--radius-lg)] p-2",
         className,
       )}
     >

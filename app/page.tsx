@@ -35,7 +35,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        <div className="glass-enter flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="order-2 max-w-xl md:order-1">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
               IT Support &amp; Asset Ticketing
@@ -48,7 +48,7 @@ export default function HomePage() {
         </div>
 
         <div className="mt-7 grid gap-5 sm:mt-8 sm:gap-6 md:grid-cols-12">
-          <div className="md:col-span-7">
+          <div className="glass-enter-delay-1 md:col-span-7">
             <GlassPanel
               title="Track an Existing Ticket"
               description="Enter the ticket reference and the private tracking code issued when your complaint was submitted."
@@ -58,7 +58,7 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-4 md:col-span-5">
-            <GlassSurface className="glass-interactive p-5">
+            <GlassSurface className="glass-interactive glass-enter-delay-2 p-5">
               <div className="flex items-start gap-3">
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
                   <QrCode className="size-4" aria-hidden="true" />
@@ -74,7 +74,7 @@ export default function HomePage() {
               </div>
             </GlassSurface>
 
-            <GlassSurface className="glass-interactive p-5">
+            <GlassSurface className="glass-interactive glass-enter-delay-3 p-5">
               <div className="flex items-start gap-3">
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)]">
                   <ShieldCheck className="size-4" aria-hidden="true" />

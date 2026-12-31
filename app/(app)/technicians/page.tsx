@@ -33,7 +33,7 @@ export default async function TechniciansPage() {
         ) : (
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {rows.map((tech) => (
-              <GlassSurface key={tech.id} variant="solid" className="space-y-2.5 p-4">
+              <GlassSurface key={tech.id} variant="solid" className="glass-interactive space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold text-[var(--text-primary)]">{tech.name}</p>

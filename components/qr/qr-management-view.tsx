@@ -130,7 +130,7 @@ export function QrManagementView({
             <GlassSurface
               key={item.id}
               variant="solid"
-              className="flex flex-col justify-between gap-3 p-4 print:break-inside-avoid print:border-slate-300 print:shadow-none"
+              className="glass-interactive flex flex-col justify-between gap-3 p-4 print:break-inside-avoid print:border-slate-300 print:shadow-none"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

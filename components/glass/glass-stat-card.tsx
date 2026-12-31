@@ -33,7 +33,7 @@ export function GlassStatCard({
   className,
 }: GlassStatCardProps) {
   return (
-    <GlassSurface className={cn("group glass-interactive p-3.5 sm:p-5", className)}>
+    <GlassSurface className={cn("group glass-interactive glass-enter p-3.5 sm:p-5", className)}>
       <div className="flex items-start justify-between gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           <p className="break-words text-[11px] font-medium uppercase leading-tight tracking-wider text-[var(--text-muted)] sm:text-xs">
