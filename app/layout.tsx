@@ -11,9 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "IT Helpdesk | QR Asset & Ticket Management",
+  title: "SDM IT Helpdesk | Ticketing & Support System",
   description:
-    "QR-based IT helpdesk and ticket management platform for hospitals and educational institutions.",
+    "SDM QR-based IT helpdesk and ticket management platform developed by Darshan Rao.",
 };
 
 export const viewport: Viewport = {

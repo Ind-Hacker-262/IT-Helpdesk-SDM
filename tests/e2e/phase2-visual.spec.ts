@@ -184,5 +184,13 @@ test.describe("Phase 2 Visual Foundation", () => {
     await page.keyboard.press("Tab");
     const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
     expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);
+
+    // Branding & developer attribution checks
+    await expect(page.getByText(/Developed by Darshan Rao/i)).toBeVisible();
+    const logoLoaded = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll("img"));
+      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+    });
+    expect(logoLoaded).toBe(true);
   });
 });

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, QrCode, Search, ShieldCheck } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
@@ -7,22 +9,17 @@ import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh w-full overflow-x-clip">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
       <header className="border-b border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
-              <QrCode className="size-4" aria-hidden="true" />
-            </span>
-            <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-              IT Helpdesk
-            </span>
-          </div>
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <BrandLogo variant="compact" />
+          </Link>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <Link
               href="/dashboard"
-              className="glass-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-[var(--text-primary)] transition-all hover:brightness-105"
+              className="glass-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--text-primary)] transition-all hover:brightness-105 sm:px-4 sm:text-sm"
             >
               <span>Operations Console</span>
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -31,14 +28,17 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-            IT Support &amp; Asset Ticketing
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-            Scan a registered equipment QR label to report one or more issues, or track an existing ticket using your reference and tracking code.
-          </p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              IT Support &amp; Asset Ticketing
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Scan a registered equipment QR label to report one or more issues, or track an existing ticket using your reference and tracking code.
+            </p>
+          </div>
+          <BrandLogo variant="banner" className="md:max-w-xs lg:max-w-sm" />
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-12">
@@ -101,6 +101,7 @@ export default function HomePage() {
           </div>
         </div>
       </main>
+      <DeveloperFooter />
     </div>
   );
 }

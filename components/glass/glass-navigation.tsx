@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
-  Activity,
   Bell,
   Building2,
   Clock,
@@ -21,6 +20,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { cn } from "@/lib/utils";
 import { GlassPopover } from "./glass-popover";
 import { ThemeToggle } from "./theme-toggle";
@@ -139,16 +140,8 @@ export function GlassNavigation({
     <div className="min-h-dvh w-full overflow-x-clip">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--glass-border)] px-4">
-          <span className="inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
-            <Activity className="size-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-              IT Helpdesk
-            </p>
-            <p className="truncate text-xs text-[var(--text-muted)]">{workspaceTitle}</p>
-          </div>
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--glass-border)] px-3.5">
+          <BrandLogo variant="compact" />
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-4">
@@ -158,7 +151,7 @@ export function GlassNavigation({
         <div className="border-t border-[var(--glass-border)] px-4 py-3">
           <p className="truncate text-xs font-medium text-[var(--text-primary)]">{userLabel}</p>
           <p className="truncate text-xs text-[var(--text-muted)]">
-            Portal preview session
+            {workspaceTitle}
           </p>
         </div>
       </aside>
@@ -183,7 +176,7 @@ export function GlassNavigation({
                   <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
                     <div className="min-w-0">
                       <Dialog.Title className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                        IT Helpdesk
+                        SDM IT Helpdesk
                       </Dialog.Title>
                       <Dialog.Description className="truncate text-xs text-[var(--text-muted)]">
                         {workspaceTitle}
@@ -269,6 +262,7 @@ export function GlassNavigation({
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
           {children}
         </main>
+        <DeveloperFooter />
       </div>
     </div>
   );
