@@ -1,0 +1,84 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { signIn } from "@/lib/auth/client";
+import { GlassButton } from "@/components/glass/glass-button";
+import { GlassInput } from "@/components/glass/glass-input";
+
+export function LoginForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(undefined);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Enter both your email address and password.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const result = await signIn.email({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (result.error) {
+        setError(result.error.message ?? "Invalid email or password.");
+        setPending(false);
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Unable to complete sign-in. Verify database and authentication configuration.");
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <GlassInput
+        label="Email Address"
+        name="email"
+        type="email"
+        required
+        autoComplete="email"
+        placeholder="admin@institution.edu"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <GlassInput
+        label="Password"
+        name="password"
+        type="password"
+        required
+        autoComplete="current-password"
+        placeholder="Enter your password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-danger-text)]"
+        >
+          {error}
+        </p>
+      ) : null}
+      <div className="pt-1">
+        <GlassButton type="submit" variant="primary" loading={pending} className="w-full">
+          Sign In
+        </GlassButton>
+      </div>
+    </form>
+  );
+}

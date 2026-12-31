@@ -1,0 +1,271 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  Activity,
+  Bell,
+  Building2,
+  Clock,
+  FileBarChart2,
+  LayoutDashboard,
+  Menu,
+  MonitorSmartphone,
+  QrCode,
+  ScrollText,
+  Settings,
+  Ticket,
+  UserCog,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { GlassPopover } from "./glass-popover";
+import { ThemeToggle } from "./theme-toggle";
+
+export type NavIconKey =
+  | "dashboard"
+  | "tickets"
+  | "departments"
+  | "devices"
+  | "qr"
+  | "technicians"
+  | "sla"
+  | "reports"
+  | "notifications"
+  | "audit"
+  | "settings";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: NavIconKey;
+}
+
+const iconMap: Record<NavIconKey, typeof LayoutDashboard> = {
+  dashboard: LayoutDashboard,
+  tickets: Ticket,
+  departments: Building2,
+  devices: MonitorSmartphone,
+  qr: QrCode,
+  technicians: UserCog,
+  sla: Clock,
+  reports: FileBarChart2,
+  notifications: Bell,
+  audit: ScrollText,
+  settings: Settings,
+};
+
+export interface GlassNavigationProps {
+  items: NavItem[];
+  workspaceTitle: string;
+  userLabel: string;
+  unreadNotifications?: number;
+  children: ReactNode;
+}
+
+const READY_ROUTES = new Set([
+  "/dashboard",
+  "/tickets",
+  "/departments",
+  "/devices",
+  "/qr-management",
+  "/technicians",
+  "/technician/queue",
+  "/sla",
+  "/reports",
+  "/notifications",
+  "/audit-logs",
+  "/settings",
+]);
+
+function NavList({
+  items,
+  pathname,
+  onNavigate,
+}: {
+  items: NavItem[];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+      {items.map((item) => {
+        const Icon = iconMap[item.icon];
+        const active =
+          pathname === item.href ||
+          (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            prefetch={READY_ROUTES.has(item.href) ? undefined : false}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex min-h-10 items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-all",
+              active
+                ? "glass-surface text-[var(--accent-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]",
+            )}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Responsive Liquid Glass shell with persistent desktop rail and accessible mobile drawer. */
+export function GlassNavigation({
+  items,
+  workspaceTitle,
+  userLabel,
+  unreadNotifications = 0,
+  children,
+}: GlassNavigationProps) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="min-h-dvh w-full overflow-x-clip">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--glass-border)] px-4">
+          <span className="inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
+            <Activity className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+              IT Helpdesk
+            </p>
+            <p className="truncate text-xs text-[var(--text-muted)]">{workspaceTitle}</p>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <NavList items={items} pathname={pathname} />
+        </div>
+
+        <div className="border-t border-[var(--glass-border)] px-4 py-3">
+          <p className="truncate text-xs font-medium text-[var(--text-primary)]">{userLabel}</p>
+          <p className="truncate text-xs text-[var(--text-muted)]">
+            Portal preview session
+          </p>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className="flex min-h-dvh flex-col lg:pl-60">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+              <Dialog.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--glass-border)] bg-[var(--glass-bg-solid)] text-[var(--text-primary)] lg:hidden cursor-pointer"
+                >
+                  <Menu className="size-5" aria-hidden="true" />
+                </button>
+              </Dialog.Trigger>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-xs lg:hidden" />
+                <Dialog.Content className="glass-surface-elevated fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-[var(--glass-border-strong)] p-4 lg:hidden">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
+                    <div className="min-w-0">
+                      <Dialog.Title className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                        IT Helpdesk
+                      </Dialog.Title>
+                      <Dialog.Description className="truncate text-xs text-[var(--text-muted)]">
+                        {workspaceTitle}
+                      </Dialog.Description>
+                    </div>
+                    <Dialog.Close asChild>
+                      <button
+                        type="button"
+                        aria-label="Close navigation menu"
+                        className="inline-flex size-10 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-subtle)] cursor-pointer"
+                      >
+                        <X className="size-5" aria-hidden="true" />
+                      </button>
+                    </Dialog.Close>
+                  </div>
+                  <div className="mt-4 flex-1 overflow-y-auto">
+                    <NavList
+                      items={items}
+                      pathname={pathname}
+                      onNavigate={() => setMobileOpen(false)}
+                    />
+                  </div>
+                  <div className="border-t border-[var(--glass-border)] pt-3">
+                    <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                      {userLabel}
+                    </p>
+                  </div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+
+            <span className="truncate text-sm font-medium text-[var(--text-secondary)]">
+              {workspaceTitle}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <GlassPopover
+              trigger={
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  className="relative inline-flex size-10 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Bell className="size-4" aria-hidden="true" />
+                  {unreadNotifications > 0 ? (
+                    <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-semibold text-white">
+                      {unreadNotifications}
+                    </span>
+                  ) : null}
+                </button>
+              }
+            >
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Notifications
+                </p>
+                <p className="text-sm text-[var(--text-secondary)]">
+                  {unreadNotifications > 0
+                    ? `You have ${unreadNotifications} unread notification(s).`
+                    : "No unread notifications."}
+                </p>
+                <Link
+                  href="/notifications"
+                  className="inline-block text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                >
+                  Open Notification Inbox
+                </Link>
+              </div>
+            </GlassPopover>
+
+            <ThemeToggle />
+
+            <Link
+              href="/"
+              className="glass-surface hidden min-h-10 items-center rounded-full px-4 text-xs font-medium text-[var(--text-primary)] transition-all hover:brightness-105 sm:inline-flex"
+            >
+              Staff Portal
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

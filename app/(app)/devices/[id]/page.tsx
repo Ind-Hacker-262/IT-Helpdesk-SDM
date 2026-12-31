@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { GlassPanel } from "@/components/glass/glass-panel";
+import { Badge, TicketStatusBadge } from "@/components/ui/badge";
+import { statusDisplayMap } from "@/lib/tickets/formatting";
+import { getDeviceDetail } from "@/services/devices";
+
+export const dynamic = "force-dynamic";
+
+export default async function DeviceDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const detail = await getDeviceDetail(id);
+  if (!detail) {
+    notFound();
+  }
+
+  const { device, qrHistory, ticketHistory } = detail;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link
+            href="/devices"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-primary)] hover:underline"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span>Back to Devices</span>
+          </Link>
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            {device.name} <span className="font-mono text-base text-[var(--text-muted)]">({device.assetId})</span>
+          </h1>
+        </div>
+        <Badge tone={device.status === "active" ? "success" : "warning"}>{device.status}</Badge>
+      </div>
+
+      <GlassPanel title="Asset Metadata">
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">Category</dt>
+            <dd className="mt-0.5 font-medium">{device.categoryName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">Department</dt>
+            <dd className="mt-0.5 font-medium">{device.departmentName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">Location</dt>
+            <dd className="mt-0.5">
+              {[device.building, device.floor, device.room, device.locationNote]
+                .filter(Boolean)
+                .join(" · ") || "Not specified"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">Manufacturer / Model</dt>
+            <dd className="mt-0.5">
+              {[device.manufacturer, device.model].filter(Boolean).join(" ") || "Not specified"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">Serial Number</dt>
+            <dd className="mt-0.5 font-mono">{device.serialNumber ?? "Not specified"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[var(--text-muted)]">IP Address</dt>
+            <dd className="mt-0.5 font-mono">{device.ipAddress ?? "Not specified"}</dd>
+          </div>
+        </dl>
+      </GlassPanel>
+
+      <GlassPanel title={`QR Identifier History (${qrHistory.length})`}>
+        {qrHistory.length === 0 ? (
+          <p className="text-sm text-[var(--text-secondary)]">No QR codes generated yet.</p>
+        ) : (
+          <ul className="space-y-2.5 text-sm">
+            {qrHistory.map((qr) => (
+              <li
+                key={qr.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-2 last:border-b-0"
+              >
+                <div>
+                  <span className="font-mono font-semibold">{qr.publicCode}</span>
+                  {qr.revokeReason ? (
+                    <span className="ml-2 text-xs text-[var(--text-muted)]">
+                      — {qr.revokeReason}
+                    </span>
+                  ) : null}
+                </div>
+                <Badge tone={qr.isActive ? "success" : "neutral"}>
+                  {qr.isActive ? "Active" : "Revoked"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </GlassPanel>
+
+      <GlassPanel title={`Ticket History (${ticketHistory.length})`}>
+        {ticketHistory.length === 0 ? (
+          <p className="text-sm text-[var(--text-secondary)]">No complaints logged against this asset.</p>
+        ) : (
+          <ul className="space-y-2.5 text-sm">
+            {ticketHistory.map((t) => (
+              <li
+                key={t.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-2 last:border-b-0"
+              >
+                <div>
+                  <Link
+                    href={`/tickets/${t.id}`}
+                    className="font-semibold text-[var(--accent-primary)] hover:underline"
+                  >
+                    {t.ticketNumber}
+                  </Link>
+                  <span className="ml-2 text-xs text-[var(--text-secondary)]">
+                    by {t.reporterName}
+                  </span>
+                </div>
+                <TicketStatusBadge
+                  status={statusDisplayMap[t.overallStatus]}
+                  escalated={t.isEscalated}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </GlassPanel>
+    </div>
+  );
+}

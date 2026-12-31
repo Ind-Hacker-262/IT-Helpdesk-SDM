@@ -1,0 +1,302 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { CheckCircle2, Copy, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { submitPublicTicketAction } from "@/app/actions/tickets";
+import { GlassButton } from "@/components/glass/glass-button";
+import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass-input";
+import { GlassPanel } from "@/components/glass/glass-panel";
+import { GlassSurface } from "@/components/glass/glass-surface";
+
+interface ItemDraft {
+  id: string;
+  description: string;
+  category: string;
+  priority: "low" | "medium" | "high" | "critical";
+}
+
+const PROBLEM_CATEGORIES = [
+  "Hardware",
+  "Software / OS",
+  "Network / Internet",
+  "Printer / Peripheral",
+  "Power / Boot",
+  "Access / Biometric",
+  "Other",
+];
+
+export interface ComplaintSubmissionFormProps {
+  departmentId: string;
+  departmentName: string;
+  deviceId: string | null;
+  deviceLabel?: string;
+  qrToken?: string;
+}
+
+export function ComplaintSubmissionForm({
+  departmentId,
+  departmentName,
+  deviceId,
+  deviceLabel,
+  qrToken,
+}: ComplaintSubmissionFormProps) {
+  const [reporterName, setReporterName] = useState("");
+  const [reporterContact, setReporterContact] = useState("");
+  const [items, setItems] = useState<ItemDraft[]>([
+    { id: "item-1", description: "", category: "Hardware", priority: "medium" },
+  ]);
+  const [formError, setFormError] = useState<string | undefined>(undefined);
+  const [pending, setPending] = useState(false);
+  const [receipt, setReceipt] = useState<{
+    ticketNumber: string;
+    trackingCode: string;
+    itemCount: number;
+  } | null>(null);
+
+  function addItem() {
+    if (items.length >= 20) return;
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `item-${Date.now()}-${prev.length + 1}`,
+        description: "",
+        category: "Hardware",
+        priority: "medium",
+      },
+    ]);
+  }
+
+  function removeItem(id: string) {
+    if (items.length <= 1) return;
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function updateItem(id: string, patch: Partial<ItemDraft>) {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(undefined);
+
+    if (reporterName.trim().length < 2) {
+      setFormError("Please enter your full name.");
+      return;
+    }
+    if (reporterContact.trim().length < 3) {
+      setFormError("Please enter your phone extension, mobile number, or email.");
+      return;
+    }
+    if (items.some((i) => i.description.trim().length < 5)) {
+      setFormError("Describe each problem in at least 5 characters.");
+      return;
+    }
+
+    setPending(true);
+    const res = await submitPublicTicketAction({
+      reporterName: reporterName.trim(),
+      reporterContact: reporterContact.trim(),
+      departmentId,
+      deviceId,
+      qrToken,
+      items: items.map((i) => ({
+        description: i.description.trim(),
+        category: i.category,
+        priority: i.priority,
+      })),
+    });
+    setPending(false);
+
+    if (!res.ok || !res.data) {
+      setFormError(res.error?.message ?? "Could not submit your complaint.");
+      return;
+    }
+
+    setReceipt({
+      ticketNumber: res.data.ticketNumber,
+      trackingCode: res.data.trackingCode,
+      itemCount: res.data.itemCount,
+    });
+    toast.success(`Ticket ${res.data.ticketNumber} created.`);
+  }
+
+  if (receipt) {
+    const trackHref = `/track/${encodeURIComponent(receipt.ticketNumber)}?code=${encodeURIComponent(receipt.trackingCode)}`;
+    return (
+      <GlassPanel
+        title="Complaint Submitted"
+        description="Save your ticket reference and private tracking code to check progress or confirm resolution."
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4">
+            <CheckCircle2
+              className="mt-0.5 size-5 shrink-0 text-[var(--status-success-text)]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1 text-sm text-[var(--status-success-text)]">
+              <p className="font-semibold">
+                Reference: <span className="tabular-nums">{receipt.ticketNumber}</span>
+              </p>
+              <p>
+                Private Tracking Code:{" "}
+                <strong className="font-mono tracking-wide">{receipt.trackingCode}</strong>
+              </p>
+              <p className="text-xs opacity-90">
+                Recorded {receipt.itemCount} {receipt.itemCount === 1 ? "problem item" : "problem items"} under {departmentName}.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <GlassButton
+              variant="secondary"
+              onClick={() => {
+                void navigator.clipboard.writeText(
+                  `Ticket: ${receipt.ticketNumber}\nTracking Code: ${receipt.trackingCode}`,
+                );
+                toast.success("Reference and tracking code copied.");
+              }}
+            >
+              <Copy className="size-4" aria-hidden="true" />
+              <span>Copy Details</span>
+            </GlassButton>
+            <Link
+              href={trackHref}
+              className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)]"
+            >
+              Track Ticket Status
+            </Link>
+          </div>
+        </div>
+      </GlassPanel>
+    );
+  }
+
+  return (
+    <GlassPanel
+      title={deviceId ? "Report Device Problem" : "General Department Complaint"}
+      description={
+        deviceId && deviceLabel
+          ? `Submitting against ${deviceLabel} in ${departmentName}.`
+          : `Submitting a general IT complaint for ${departmentName}.`
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <GlassInput
+            label="Your Name"
+            name="reporterName"
+            required
+            placeholder="Dr. / Prof. / Staff Name"
+            value={reporterName}
+            onChange={(e) => setReporterName(e.target.value)}
+          />
+          <GlassInput
+            label="Contact (Phone / Ext / Email)"
+            name="reporterContact"
+            required
+            placeholder="Ext 214 or email"
+            value={reporterContact}
+            onChange={(e) => setReporterContact(e.target.value)}
+          />
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Problem Items ({items.length})
+            </h3>
+            <GlassButton size="sm" variant="secondary" pill onClick={addItem}>
+              <Plus className="size-4" aria-hidden="true" />
+              <span>Add Another Problem</span>
+            </GlassButton>
+          </div>
+
+          {items.map((item, index) => (
+            <GlassSurface key={item.id} variant="solid" className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Item #{index + 1}
+                </span>
+                {items.length > 1 ? (
+                  <GlassButton
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Remove item ${index + 1}`}
+                    onClick={() => removeItem(item.id)}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                    <span>Remove</span>
+                  </GlassButton>
+                ) : null}
+              </div>
+
+              <GlassTextarea
+                label="Problem Description"
+                required
+                rows={3}
+                placeholder="Describe what is not working"
+                value={item.description}
+                onChange={(e) => updateItem(item.id, { description: e.target.value })}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <GlassSelect
+                  label="Category"
+                  required
+                  value={item.category}
+                  onChange={(e) => updateItem(item.id, { category: e.target.value })}
+                >
+                  {PROBLEM_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </GlassSelect>
+                <GlassSelect
+                  label="Urgency"
+                  required
+                  value={item.priority}
+                  onChange={(e) =>
+                    updateItem(item.id, {
+                      priority: e.target.value as ItemDraft["priority"],
+                    })
+                  }
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </GlassSelect>
+              </div>
+            </GlassSurface>
+          ))}
+        </div>
+
+        {formError ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-danger-text)]"
+          >
+            {formError}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <GlassButton
+            type="submit"
+            variant="primary"
+            loading={pending}
+            className="w-full sm:w-auto"
+          >
+            Submit Complaint
+          </GlassButton>
+        </div>
+      </form>
+    </GlassPanel>
+  );
+}

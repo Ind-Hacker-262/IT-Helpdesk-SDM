@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { RateLimitError, toActionError, ValidationError } from "@/lib/errors";
+import { assertRateLimit } from "@/lib/security/rate-limit";
+import {
+  generateOpaqueToken,
+  generateStaffTrackingCode,
+  hashToken,
+  verifyTokenHash,
+} from "@/lib/security/tokens";
+import {
+  departmentSchema,
+  rejectAssignmentSchema,
+  submitComplaintSchema,
+  ticketTrackingLookupSchema,
+} from "@/validation/common";
+
+describe("Cryptographic tokens and hashing", () => {
+  it("generates unique opaque tokens and verifies hashes in constant time", () => {
+    const t1 = generateOpaqueToken();
+    const t2 = generateOpaqueToken();
+    expect(t1).not.toBe(t2);
+    expect(t1.length).toBeGreaterThanOrEqual(40);
+
+    const hashed = hashToken(t1);
+    expect(hashed).not.toBe(t1);
+    expect(verifyTokenHash(t1, hashed)).toBe(true);
+    expect(verifyTokenHash(t2, hashed)).toBe(false);
+  });
+
+  it("formats unambiguous staff tracking codes", () => {
+    const code = generateStaffTrackingCode();
+    expect(code).toMatch(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/);
+  });
+});
+
+describe("Rate limiting", () => {
+  it("blocks requests exceeding the sliding window threshold", () => {
+    const key = `test-rate-${Date.now()}`;
+    assertRateLimit(key, 2, 10_000);
+    assertRateLimit(key, 2, 10_000);
+    expect(() => assertRateLimit(key, 2, 10_000)).toThrow(RateLimitError);
+  });
+});
+
+describe("Validation schemas and safe error formatting", () => {
+  it("normalizes department codes and validates multi-item complaint payloads", () => {
+    const dept = departmentSchema.parse({ code: "opd-1", name: "OPD Clinic" });
+    expect(dept.code).toBe("OPD-1");
+
+    const parsedTicket = submitComplaintSchema.parse({
+      reporterName: "Dr. Meera Rao",
+      reporterContact: "ext 4021",
+      departmentId: "11111111-1111-4111-8111-111111111111",
+      deviceId: null,
+      items: [
+        { description: "Computer does not start", category: "Hardware", priority: "high" },
+        { description: "Keyboard not working", category: "Peripherals", priority: "medium" },
+      ],
+    });
+    expect(parsedTicket.items).toHaveLength(2);
+  });
+
+  it("rejects invalid ticket references and short rejection reasons", () => {
+    expect(
+      ticketTrackingLookupSchema.safeParse({ ticketNumber: "BAD", trackingToken: "123" }).success,
+    ).toBe(false);
+    expect(
+      rejectAssignmentSchema.safeParse({
+        complaintItemId: "11111111-1111-4111-8111-111111111111",
+        reason: "no",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("masks unexpected internal errors while preserving validation field details", () => {
+    const safeInternal = toActionError(new Error("ECONNREFUSED postgres://secret@db:5432"));
+    expect(safeInternal.ok).toBe(false);
+    expect(safeInternal.error?.message).not.toContain("secret");
+    expect(safeInternal.error?.code).toBe("INTERNAL_ERROR");
+
+    const validation = toActionError(
+      new ValidationError("Bad input", { name: ["Required"] }),
+    );
+    expect(validation.error?.fieldErrors?.name).toEqual(["Required"]);
+  });
+});

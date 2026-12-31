@@ -1,0 +1,187 @@
+import { expect, test } from "@playwright/test";
+
+const VIEWPORT_WIDTHS = [320, 360, 375, 390, 430, 768, 1440] as const;
+
+test.describe("Phase 2 Visual Foundation", () => {
+  for (const width of VIEWPORT_WIDTHS) {
+    test(`zero horizontal overflow at ${width}px on / and /dashboard`, async ({ page }) => {
+      const consoleErrors: string[] = [];
+      const failedUrls: string[] = [];
+      page.on("pageerror", (err) => consoleErrors.push(err.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") consoleErrors.push(msg.text());
+      });
+      page.on("response", (res) => {
+        if (res.status() >= 400) failedUrls.push(`${res.status()} ${res.url()}`);
+      });
+
+      await page.setViewportSize({ width, height: 844 });
+
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: /IT Support & Asset Ticketing/i })).toBeVisible();
+      const homeOverflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(homeOverflow.scrollWidth).toBeLessThanOrEqual(homeOverflow.innerWidth);
+
+      await page.goto("/dashboard");
+      await expect(page.getByRole("heading", { name: "Operations Dashboard" })).toBeVisible();
+      const dashOverflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(dashOverflow.scrollWidth).toBeLessThanOrEqual(dashOverflow.innerWidth);
+
+      expect(failedUrls).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    });
+  }
+
+  test("staff tracking lookup validates inputs and preserves user input", async ({ page }) => {
+    await page.goto("/");
+    const refInput = page.getByLabel(/Ticket Reference/i);
+    const codeInput = page.getByLabel(/Tracking Code/i);
+
+    await refInput.fill("BAD-REF");
+    await codeInput.fill("123");
+    await page.getByRole("button", { name: "Track Ticket" }).click();
+
+    await expect(page.getByText(/Enter a valid reference such as TKT-2026-000001/i)).toBeVisible();
+    await expect(page.getByText(/Enter the tracking code provided upon submission/i)).toBeVisible();
+    await expect(refInput).toHaveValue("BAD-REF");
+  });
+
+  test("dashboard dialogs, filters, mobile drawer, keyboard Escape, and theme toggle work", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+
+    // Inspect dialog + Escape close
+    await page.getByRole("button", { name: "Inspect TKT-2026-000001" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // Create Ticket dialog validation
+    await page.getByRole("button", { name: "Create Ticket" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Submit Preview" }).click();
+    await expect(page.getByRole("alert")).toContainText(/Select a department/i);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // Filter empty state + Reset Filters
+    await page.getByLabel("Search tickets").fill("NON-EXISTENT-QUERY");
+    await expect(page.getByText("No matching preview tickets")).toBeVisible();
+    await page.getByRole("button", { name: "Reset Filters" }).click();
+    await expect(page.getByRole("button", { name: "Inspect TKT-2026-000001" })).toBeVisible();
+
+    // Theme toggle switches class on <html>
+    const themeBtn = page.getByRole("button", { name: /Switch to (dark|light) theme/i });
+    await themeBtn.click();
+    const hasThemeClass = await page.evaluate(
+      () =>
+        document.documentElement.classList.contains("dark") ||
+        document.documentElement.classList.contains("light"),
+    );
+    expect(hasThemeClass).toBe(true);
+
+    // Mobile drawer at 375px
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Close navigation menu" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test("login page validates inputs and /api/health reports database status safely", async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Operator Sign In" })).toBeVisible();
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page.getByText(/Enter both your email address and password\./i)).toBeVisible();
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+
+    const healthRes = await request.get("/api/health");
+    expect([200, 503]).toContain(healthRes.status());
+    const healthJson = await healthRes.json();
+    expect(healthJson).toHaveProperty("status");
+    expect(healthJson).toHaveProperty("database");
+  });
+
+  test("Phase 4 public scan, tracking, and module routes render cleanly without overflow", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 375, height: 812 });
+
+    await page.goto("/scan/invalid-demo-qr");
+    await expect(page.getByRole("heading", { name: /Invalid or Revoked QR Code/i })).toBeVisible();
+
+    await page.goto("/track/TKT-2026-000001");
+    await expect(page.getByRole("heading", { name: /Track TKT-2026-000001/i })).toBeVisible();
+
+    for (const route of [
+      "/departments",
+      "/devices",
+      "/qr-management",
+      "/tickets",
+      "/technicians",
+      "/sla",
+      "/reports",
+      "/notifications",
+      "/audit-logs",
+      "/settings",
+    ]) {
+      await page.goto(route);
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+    }
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("Phase 6 security endpoints, reduced motion, and keyboard focus checks", async ({
+    page,
+    request,
+  }) => {
+    // Unauthenticated protected API endpoints must reject without exposing stack traces
+    const exportRes = await request.get("/api/reports/export?format=xlsx");
+    expect(exportRes.status()).toBe(401);
+
+    const qrRes = await request.get("/api/qr/00000000-0000-0000-0000-000000000000/svg");
+    expect(qrRes.status()).toBe(401);
+
+    // Reduced-motion media query pauses background animations
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const animationName = await page.evaluate(() => {
+      const el = document.querySelector(".animate-ambient-a");
+      return el ? getComputedStyle(el).animationName : null;
+    });
+    expect(animationName).toBe("none");
+
+    // Keyboard Tab focuses interactive elements
+    await page.keyboard.press("Tab");
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
+    expect(["A", "BUTTON", "INPUT"]).toContain(focusedTag);
+  });
+});
