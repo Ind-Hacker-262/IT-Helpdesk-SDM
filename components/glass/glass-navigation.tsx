@@ -110,10 +110,10 @@ function NavList({
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-10 items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-all",
+              "flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-all duration-150",
               active
                 ? "glass-surface text-[var(--accent-primary)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]",
+                : "text-[var(--text-secondary)] hover:translate-x-0.5 hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]",
             )}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -227,11 +227,11 @@ export function GlassNavigation({
                 <button
                   type="button"
                   aria-label="Notifications"
-                  className="relative inline-flex size-10 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="glass-btn-motion glass-surface relative inline-flex size-10 items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <Bell className="size-4" aria-hidden="true" />
                   {unreadNotifications > 0 ? (
-                    <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-semibold text-white">
+                    <span className="absolute -top-0.5 -right-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[10px] font-semibold text-white">
                       {unreadNotifications}
                     </span>
                   ) : null}
@@ -260,18 +260,62 @@ export function GlassNavigation({
 
             <Link
               href="/"
-              className="glass-surface hidden min-h-10 items-center rounded-full px-4 text-xs font-medium text-[var(--text-primary)] transition-all hover:brightness-105 sm:inline-flex"
+              className="glass-btn-motion glass-surface hidden min-h-10 items-center rounded-full px-4 text-xs font-medium text-[var(--text-primary)] sm:inline-flex"
             >
               Staff Portal
             </Link>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:pb-6">
           {children}
         </main>
-        <DeveloperFooter />
+        <DeveloperFooter className="pb-24 lg:pb-4" />
       </div>
+
+      {/* Mobile thumb-friendly bottom frosted dock */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="glass-surface-elevated fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 items-center gap-1 rounded-full px-2 py-1.5 lg:hidden print:hidden"
+        style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}
+      >
+        {items.slice(0, 4).map((item) => {
+          const Icon = iconMap[item.icon];
+          const active =
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              prefetch={READY_ROUTES.has(item.href) ? undefined : false}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-[10px] font-medium transition-colors",
+                active
+                  ? "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]"
+                  : "text-[var(--text-secondary)] active:bg-[var(--glass-bg-subtle)]",
+              )}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span className="max-w-full truncate">
+                {item.label === "Departments"
+                  ? "Depts"
+                  : item.label.split(" ")[0]}
+              </span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="More navigation links"
+          className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-[10px] font-medium text-[var(--text-secondary)] active:bg-[var(--glass-bg-subtle)] cursor-pointer"
+        >
+          <Menu className="size-4 shrink-0" aria-hidden="true" />
+          <span>Menu</span>
+        </button>
+      </nav>
     </div>
   );
 }

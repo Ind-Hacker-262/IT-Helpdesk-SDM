@@ -39,7 +39,11 @@ export function ResponsiveTable<T>({
       {/* Mobile stacked card layout */}
       <div className="space-y-3 md:hidden">
         {data.map((row) => (
-          <GlassSurface key={getRowKey(row)} variant="solid" className="p-4">
+          <GlassSurface
+            key={getRowKey(row)}
+            variant="solid"
+            className="glass-interactive p-4"
+          >
             {renderMobileCard(row)}
           </GlassSurface>
         ))}

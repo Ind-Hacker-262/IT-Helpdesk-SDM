@@ -216,7 +216,10 @@ export function DashboardPrototype() {
       </div>
 
       {/* Stat strip */}
-      <section aria-label="Preview queue summary" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Preview queue summary"
+        className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4 sm:gap-3.5"
+      >
         <GlassStatCard
           label="Sample Open Tickets"
           value={3}

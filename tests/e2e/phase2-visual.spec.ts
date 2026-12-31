@@ -88,8 +88,9 @@ test.describe("Phase 2 Visual Foundation", () => {
     );
     expect(hasThemeClass).toBe(true);
 
-    // Mobile drawer at 375px
+    // Mobile drawer and bottom dock at 375px
     await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.getByRole("navigation", { name: "Mobile quick navigation" })).toBeVisible();
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: "Close navigation menu" }).click();

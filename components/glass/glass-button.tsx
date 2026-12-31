@@ -14,22 +14,22 @@ export interface GlassButtonProps extends ButtonHTMLAttributes<HTMLButtonElement
 
 const variantClasses: Record<GlassButtonVariant, string> = {
   primary:
-    "bg-[var(--accent-primary)] text-[var(--accent-primary-text)] border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_rgba(21,88,184,0.28)] hover:bg-[var(--accent-primary-hover)]",
+    "bg-[var(--accent-primary)] text-[var(--accent-primary-text)] border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_rgba(21,88,184,0.28)] hover:bg-[var(--accent-primary-hover)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_26px_rgba(21,88,184,0.36)]",
   secondary:
-    "glass-surface text-[var(--text-primary)] hover:brightness-105",
+    "glass-surface text-[var(--text-primary)] hover:border-[var(--glass-border-strong)] hover:shadow-[var(--glass-highlight),var(--glass-shadow-lg)]",
   ghost:
     "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]",
   danger:
-    "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border border-[var(--status-danger-border)] hover:opacity-90",
+    "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)] border border-[var(--status-danger-border)] hover:brightness-95",
 };
 
 const sizeClasses: Record<GlassButtonSize, string> = {
-  sm: "min-h-9 px-3.5 py-1.5 text-sm",
-  md: "min-h-10 px-4.5 py-2 text-sm",
-  lg: "min-h-11 px-6 py-2.5 text-base",
+  sm: "min-h-10 px-3.5 py-2 text-sm",
+  md: "min-h-11 px-4.5 py-2.5 text-sm",
+  lg: "min-h-12 px-6 py-3 text-base",
 };
 
-/** Accessible tactile button with pill option for secondary frosted controls. */
+/** Accessible tactile button with specular shine hover animation and mobile-friendly touch targets. */
 export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
   function GlassButton(
     {
@@ -52,7 +52,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,opacity,transform,filter] duration-150 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55 cursor-pointer",
+          "glass-btn-motion inline-flex items-center justify-center gap-2 font-medium disabled:pointer-events-none disabled:opacity-55 cursor-pointer",
           pill ? "rounded-full" : "rounded-[var(--radius-sm)]",
           variantClasses[variant],
           sizeClasses[size],

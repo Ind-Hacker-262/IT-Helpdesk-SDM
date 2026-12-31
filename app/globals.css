@@ -365,6 +365,10 @@
     animation: none !important;
   }
 
+  .glass-btn-motion::after {
+    display: none !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -373,6 +377,67 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.glass-interactive {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background 200ms ease;
+}
+
+@media (hover: hover) {
+  .glass-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--glass-border-strong);
+    box-shadow: var(--glass-highlight), var(--glass-shadow-lg);
+  }
+}
+
+.glass-interactive:active {
+  transform: scale(0.99);
+}
+
+.glass-btn-motion {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    filter 180ms ease;
+}
+
+.glass-btn-motion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 75%
+  );
+  transform: translateX(-130%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .glass-btn-motion:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+  }
+
+  .glass-btn-motion:hover:not(:disabled)::after {
+    transform: translateX(130%);
+  }
+}
+
+.glass-btn-motion:active:not(:disabled) {
+  transform: scale(0.975);
 }
 
 @layer base {

@@ -24,18 +24,19 @@ export default function HomePage() {
             <ThemeToggle />
             <Link
               href="/dashboard"
-              className="glass-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--text-primary)] transition-all hover:brightness-105 sm:px-4 sm:text-sm"
+              className="glass-btn-motion glass-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--text-primary)] sm:px-4 sm:text-sm"
             >
-              <span>Operations Console</span>
+              <span className="sm:hidden">Console</span>
+              <span className="hidden sm:inline">Operations Console</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
+          <div className="order-2 max-w-xl md:order-1">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
               IT Support &amp; Asset Ticketing
             </h1>
@@ -43,10 +44,10 @@ export default function HomePage() {
               Scan a registered equipment QR label to report one or more issues, or track an existing ticket using your reference and tracking code.
             </p>
           </div>
-          <BrandLogo className="md:max-w-xs lg:max-w-sm" />
+          <BrandLogo className="order-1 md:order-2 md:max-w-xs lg:max-w-sm" />
         </div>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-12">
+        <div className="mt-7 grid gap-5 sm:mt-8 sm:gap-6 md:grid-cols-12">
           <div className="md:col-span-7">
             <GlassPanel
               title="Track an Existing Ticket"
@@ -57,9 +58,9 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-4 md:col-span-5">
-            <GlassSurface className="p-5">
+            <GlassSurface className="glass-interactive p-5">
               <div className="flex items-start gap-3">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
                   <QrCode className="size-4" aria-hidden="true" />
                 </span>
                 <div>
@@ -73,31 +74,31 @@ export default function HomePage() {
               </div>
             </GlassSurface>
 
-            <GlassSurface className="p-5">
+            <GlassSurface className="glass-interactive p-5">
               <div className="flex items-start gap-3">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)]">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)]">
                   <ShieldCheck className="size-4" aria-hidden="true" />
                 </span>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     IT Staff &amp; Administrators
                   </h2>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
                     Review incoming complaints, assign technicians, manage devices and QR labels, and monitor SLA compliance.
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
                     <Link
                       href="/login"
-                      className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--accent-primary)] hover:underline"
+                      className="glass-btn-motion inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)]"
                     >
-                      <span>Operator Sign In</span>
+                      Operator Sign In
                     </Link>
                     <Link
                       href="/dashboard"
-                      className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+                      className="glass-btn-motion glass-surface inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-[var(--text-primary)]"
                     >
                       <Search className="size-4" aria-hidden="true" />
-                      <span>Open Dashboard Preview</span>
+                      <span>Dashboard Preview</span>
                     </Link>
                   </div>
                 </div>
