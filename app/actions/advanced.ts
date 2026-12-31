@@ -10,6 +10,7 @@ import {
 import {
   createOperatorUser,
   setOperatorActive,
+  updateOperatorUser,
   upsertSystemSetting,
 } from "@/services/settings";
 import {
@@ -125,9 +126,26 @@ export async function createOperatorUserAction(
   try {
     const actor = await requireActor();
     const res = await createOperatorUser(actor, input);
+    revalidatePath("/users");
     revalidatePath("/settings");
     revalidatePath("/technicians");
     return { ok: true, data: res };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updateOperatorUserAction(
+  userId: string,
+  input: unknown,
+): Promise<ActionResult<{ updated: boolean }>> {
+  try {
+    const actor = await requireActor();
+    await updateOperatorUser(actor, userId, input);
+    revalidatePath("/users");
+    revalidatePath("/settings");
+    revalidatePath("/technicians");
+    return { ok: true, data: { updated: true } };
   } catch (err) {
     return toActionError(err);
   }
@@ -140,6 +158,7 @@ export async function toggleOperatorActiveAction(
   try {
     const actor = await requireActor();
     await setOperatorActive(actor, userId, isActive);
+    revalidatePath("/users");
     revalidatePath("/settings");
     revalidatePath("/technicians");
     return { ok: true, data: { isActive } };

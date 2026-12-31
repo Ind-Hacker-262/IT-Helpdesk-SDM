@@ -27,6 +27,9 @@ function getNavItemsForRole(role: UserRole | null): NavItem[] {
     { href: "/devices", label: "Devices", icon: "devices" },
     { href: "/qr-management", label: "QR Management", icon: "qr" },
     { href: "/technicians", label: "Technicians", icon: "technicians" },
+    ...(role === "super_admin" || role === null
+      ? [{ href: "/users", label: "Users", icon: "users" as const }]
+      : []),
     { href: "/sla", label: "SLA & Escalations", icon: "sla" },
     { href: "/reports", label: "Reports", icon: "reports" },
     { href: "/notifications", label: "Notifications", icon: "notifications" },

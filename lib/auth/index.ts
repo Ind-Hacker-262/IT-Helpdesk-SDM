@@ -18,6 +18,11 @@ function createAuth() {
     },
     user: {
       additionalFields: {
+        phoneNumber: {
+          type: "string",
+          required: false,
+          input: false,
+        },
         role: {
           type: "string",
           required: false,

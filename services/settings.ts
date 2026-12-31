@@ -6,7 +6,7 @@ import type { AuthenticatedActor } from "@/lib/auth/session";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertPermission } from "@/permissions";
 import { recordAuditLog } from "@/services/audit";
-import { createUserSchema } from "@/validation/advanced";
+import { createUserSchema, updateUserSchema } from "@/validation/advanced";
 
 export async function listSystemSettingsAndUsers(actor: AuthenticatedActor) {
   assertPermission(actor.role, "users:manage");
@@ -21,8 +21,10 @@ export async function listSystemSettingsAndUsers(actor: AuthenticatedActor) {
         id: schema.user.id,
         name: schema.user.name,
         email: schema.user.email,
+        phoneNumber: schema.user.phoneNumber,
         role: schema.user.role,
         isActive: schema.user.isActive,
+        departmentId: schema.user.departmentId,
         departmentName: schema.departments.name,
         createdAt: schema.user.createdAt,
       })
@@ -58,6 +60,7 @@ export async function createOperatorUser(actor: AuthenticatedActor, input: unkno
       id: userId,
       email: data.email,
       name: data.name,
+      phoneNumber: data.phoneNumber,
       emailVerified: true,
       role: data.role,
       departmentId: data.departmentId || null,
@@ -79,13 +82,74 @@ export async function createOperatorUser(actor: AuthenticatedActor, input: unkno
         action: "user.created",
         entityType: "user",
         entityId: userId,
-        afterData: { email: data.email, role: data.role },
+        afterData: {
+          email: data.email,
+          name: data.name,
+          phoneNumber: data.phoneNumber,
+          role: data.role,
+          departmentId: data.departmentId || null,
+        },
       },
       tx,
     );
   });
 
   return { id: userId };
+}
+
+export async function updateOperatorUser(
+  actor: AuthenticatedActor,
+  targetUserId: string,
+  input: unknown,
+) {
+  assertPermission(actor.role, "users:manage");
+  const data = updateUserSchema.parse(input);
+  const db = getDb();
+
+  const [before] = await db
+    .select({
+      id: schema.user.id,
+      name: schema.user.name,
+      phoneNumber: schema.user.phoneNumber,
+      role: schema.user.role,
+      departmentId: schema.user.departmentId,
+    })
+    .from(schema.user)
+    .where(eq(schema.user.id, targetUserId))
+    .limit(1);
+
+  if (!before) throw new NotFoundError("User not found.");
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(schema.user)
+      .set({
+        name: data.name,
+        phoneNumber: data.phoneNumber,
+        role: data.role,
+        departmentId: data.departmentId || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.user.id, targetUserId));
+
+    await recordAuditLog(
+      {
+        actorUserId: actor.id,
+        actorRole: actor.role,
+        action: "user.updated",
+        entityType: "user",
+        entityId: targetUserId,
+        beforeData: before,
+        afterData: {
+          name: data.name,
+          phoneNumber: data.phoneNumber,
+          role: data.role,
+          departmentId: data.departmentId || null,
+        },
+      },
+      tx,
+    );
+  });
 }
 
 export async function setOperatorActive(

@@ -18,6 +18,7 @@ import {
   Settings,
   Ticket,
   UserCog,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ export type NavIconKey =
   | "devices"
   | "qr"
   | "technicians"
+  | "users"
   | "sla"
   | "reports"
   | "notifications"
@@ -50,6 +52,7 @@ const iconMap: Record<NavIconKey, typeof LayoutDashboard> = {
   devices: MonitorSmartphone,
   qr: QrCode,
   technicians: UserCog,
+  users: Users,
   sla: Clock,
   reports: FileBarChart2,
   notifications: Bell,
@@ -73,6 +76,7 @@ const READY_ROUTES = new Set([
   "/qr-management",
   "/technicians",
   "/technician/queue",
+  "/users",
   "/sla",
   "/reports",
   "/notifications",

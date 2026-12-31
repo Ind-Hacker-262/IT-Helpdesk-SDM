@@ -13,6 +13,7 @@ import {
   submitComplaintSchema,
   ticketTrackingLookupSchema,
 } from "@/validation/common";
+import { createUserSchema, updateUserSchema } from "@/validation/advanced";
 
 describe("Cryptographic tokens and hashing", () => {
   it("generates unique opaque tokens and verifies hashes in constant time", () => {
@@ -82,5 +83,35 @@ describe("Validation schemas and safe error formatting", () => {
       new ValidationError("Bad input", { name: ["Required"] }),
     );
     expect(validation.error?.fieldErrors?.name).toEqual(["Required"]);
+  });
+
+  it("validates user creation and update schemas with phone number, role, and department", () => {
+    const valid = createUserSchema.parse({
+      name: "Ravi Kumar",
+      phoneNumber: "+91 98765 43210",
+      email: "ravi@hospital.org",
+      password: "StrongPassword!1",
+      role: "technician",
+      departmentId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(valid.role).toBe("technician");
+
+    expect(
+      createUserSchema.safeParse({
+        name: "Ravi",
+        phoneNumber: "abc",
+        email: "ravi@hospital.org",
+        password: "StrongPassword!1",
+        role: "super_admin",
+      }).success,
+    ).toBe(false);
+
+    const updated = updateUserSchema.parse({
+      name: "Dr. Anita",
+      phoneNumber: "080-22334455",
+      role: "super_admin",
+      departmentId: null,
+    });
+    expect(updated.role).toBe("super_admin");
   });
 });

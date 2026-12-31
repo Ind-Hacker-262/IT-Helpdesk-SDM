@@ -13,6 +13,7 @@ export async function listTechniciansWithWorkload(actor: AuthenticatedActor) {
       id: schema.user.id,
       name: schema.user.name,
       email: schema.user.email,
+      phoneNumber: schema.user.phoneNumber,
       isActive: schema.user.isActive,
       departmentName: schema.departments.name,
       activeAssignedCount: sql<number>`count(case when ${schema.complaintItems.status} in ('assigned', 'accepted', 'in_progress', 'on_hold', 'reopened') then 1 end)::int`,

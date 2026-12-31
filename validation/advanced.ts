@@ -41,8 +41,26 @@ export const escalateItemSchema = z.object({
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(120),
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number.")
+    .max(24, "Phone number is too long.")
+    .regex(/^[+0-9()\s-]+$/, "Use digits, spaces, +, (), or hyphens only."),
   email: z.string().trim().email("Valid email is required."),
   password: z.string().min(8, "Password must be at least 8 characters."),
+  role: z.enum(["super_admin", "admin", "technician"]),
+  departmentId: z.string().uuid().nullable().optional(),
+});
+
+export const updateUserSchema = z.object({
+  name: z.string().trim().min(2, "Name is required.").max(120),
+  phoneNumber: z
+    .string()
+    .trim()
+    .min(7, "Enter a valid phone number.")
+    .max(24, "Phone number is too long.")
+    .regex(/^[+0-9()\s-]+$/, "Use digits, spaces, +, (), or hyphens only."),
   role: z.enum(["super_admin", "admin", "technician"]),
   departmentId: z.string().uuid().nullable().optional(),
 });

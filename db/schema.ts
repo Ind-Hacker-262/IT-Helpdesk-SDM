@@ -58,6 +58,7 @@ export const user = pgTable(
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").default(false).notNull(),
     image: text("image"),
+    phoneNumber: text("phone_number"),
     role: userRoleEnum("role").default("technician").notNull(),
     departmentId: uuid("department_id").references(() => departments.id, {
       onDelete: "set null",

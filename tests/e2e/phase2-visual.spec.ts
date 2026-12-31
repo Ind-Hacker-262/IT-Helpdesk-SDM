@@ -142,6 +142,7 @@ test.describe("Phase 2 Visual Foundation", () => {
       "/qr-management",
       "/tickets",
       "/technicians",
+      "/users",
       "/sla",
       "/reports",
       "/notifications",

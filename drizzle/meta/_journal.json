@@ -15,6 +15,13 @@
       "when": 1798736183490,
       "tag": "0001_hot_edwin_jarvis",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798738930165,
+      "tag": "0002_silky_spacker_dave",
+      "breakpoints": true
     }
   ]
 }

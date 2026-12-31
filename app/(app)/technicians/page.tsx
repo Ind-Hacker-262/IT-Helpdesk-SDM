@@ -39,6 +39,7 @@ export default async function TechniciansPage() {
                     <p className="font-semibold text-[var(--text-primary)]">{tech.name}</p>
                     <p className="text-xs text-[var(--text-muted)]">
                       {tech.departmentName ?? "IT Support"}
+                      {tech.phoneNumber ? ` · ${tech.phoneNumber}` : ""}
                     </p>
                   </div>
                   <Badge tone={tech.isActive ? "success" : "neutral"}>
