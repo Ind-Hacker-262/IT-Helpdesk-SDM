@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, QrCode, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, QrCode, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { GlassPanel } from "@/components/glass/glass-panel";
@@ -86,19 +86,12 @@ export default function HomePage() {
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
                     Review incoming complaints, assign technicians, manage devices and QR labels, and monitor SLA compliance.
                   </p>
-                  <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                  <div className="mt-3.5">
                     <Link
                       href="/login"
-                      className="glass-btn-motion inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 text-sm font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)]"
+                      className="glass-btn-motion inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--accent-primary)] px-5 text-sm font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)] sm:w-auto"
                     >
                       Operator Sign In
-                    </Link>
-                    <Link
-                      href="/dashboard"
-                      className="glass-btn-motion glass-surface inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-[var(--text-primary)]"
-                    >
-                      <Search className="size-4" aria-hidden="true" />
-                      <span>Dashboard Preview</span>
                     </Link>
                   </div>
                 </div>
