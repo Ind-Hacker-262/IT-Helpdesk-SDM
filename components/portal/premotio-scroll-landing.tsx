@@ -1,20 +1,24 @@
 "use client";
 
 /**
- * Premotio-inspired scroll choreography for the SDM IT Helpdesk landing page.
+ * Premotio same-to-same scroll choreography for the SDM IT Helpdesk landing.
  *
- * Mechanics recreated from premotio.com (observed 2027-01-01), re-skinned in
- * this app's existing Liquid Glass system and with IT device cards instead of
- * poster cards:
- *  - type-only hero: giant staircase headline + cycling word in parentheses
- *  - pinned, scroll-scrubbed scenes with lerp smoothing (reverse cleanly)
- *  - the same 9 device cards morph arc -> ring -> grid -> field -> trail
- *    beside a huge word list (active = solid + arrow, neighbours fade out)
- *  - split diagonal card-field streaming past pinned text
+ * Recreated from premotio.com (observed 2027-01-01) with IT device poster
+ * cards instead of their image cards, keeping this app's glassmorphism:
+ *  - Lenis virtual smooth scrolling with heavy inertia (lerp), like theirs
+ *  - type-only hero: giant staircase headline, cycling word in parentheses,
+ *    mask-reveal lines, enormous negative space on a flat pale stage
+ *  - pinned scenes, scroll-scrubbed with exponential lerp, reversing cleanly
+ *  - the same 9 device cards SPREAD ACROSS THE FULL SCREEN (no containing
+ *    box, no icon-in-a-box) morphing arc -> ring -> grid -> field -> trail
+ *    beside a huge word list (active solid + arrow, neighbours fade out)
+ *  - split scene: hard-edged diagonal card field streaming past pinned text
  *  - one huge horizontal headline travelling right -> left
- *  - numbered steps with an active/faded column
- * Blank transition beats are shortened vs. the reference so staff can reach
- * ticket tracking quickly. Reduced motion gets static, readable layouts.
+ *  - numbered steps, active/faded, beside a glass ticket mock
+ *  - hero-mirrored final CTA + giant wordmark footer
+ * Moving cards use transform-only direct-DOM updates (no React re-render per
+ * frame, no backdrop-filter on moving cards) so the motion stays smooth.
+ * Reduced motion: no Lenis, static readable layouts.
  */
 
 import Link from "next/link";
@@ -25,130 +29,183 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
-import {
-  ArrowRight,
-  Cctv,
-  HardDrive,
-  Laptop,
-  MemoryStick,
-  Monitor,
-  Printer,
-  QrCode,
-  Router,
-  ScanLine,
-  Server,
-} from "lucide-react";
+import Lenis from "lenis";
+import { ArrowRight, QrCode } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
-/* Devices                                                             */
+/* Smooth scrolling (Lenis, heavy inertia like the reference)          */
+/* ------------------------------------------------------------------ */
+
+function subscribeReducedMotion(onChange: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const getReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const getServerReducedMotion = () => false;
+
+function useReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getServerReducedMotion,
+  );
+}
+
+export function SmoothScroll() {
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const lenis = new Lenis({
+      lerp: 0.072,
+      smoothWheel: true,
+      syncTouch: false,
+      anchors: { offset: -88 },
+      autoRaf: true,
+    });
+    return () => lenis.destroy();
+  }, [reduced]);
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scroll-scrub plumbing: lerp in rAF, write straight to the DOM      */
+/* ------------------------------------------------------------------ */
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Calls `apply(progress)` every animation frame with an exponentially
+ * smoothed (lerped) scroll progress for a tall pinned section. No React
+ * state per frame — callers mutate DOM nodes directly via refs.
+ */
+function useScrub(
+  sectionRef: RefObject<HTMLElement | null>,
+  apply: (progress: number) => void,
+  reduced: boolean,
+) {
+  const applyRef = useRef(apply);
+  useEffect(() => {
+    applyRef.current = apply;
+  });
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    let raf = 0;
+    let current = -1;
+
+    const frame = () => {
+      const total = el.offsetHeight - window.innerHeight;
+      const rect = el.getBoundingClientRect();
+      const target = total > 0 ? clamp01(-rect.top / total) : 0;
+      if (current < 0 || reduced) current = target;
+      else current += (target - current) * 0.085;
+      if (Math.abs(target - current) < 0.00005) current = target;
+      applyRef.current(current);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [sectionRef, reduced]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Devices — full-bleed glass poster cards, art fills the card         */
 /* ------------------------------------------------------------------ */
 
 type DeviceId =
-  | "computer"
-  | "laptop"
-  | "scanner"
-  | "cctv"
-  | "harddisk"
-  | "ram"
-  | "printer"
-  | "server"
-  | "router";
+  | "computer" | "laptop" | "scanner" | "cctv" | "harddisk"
+  | "ram" | "printer" | "server" | "router";
 
 interface Device {
   id: DeviceId;
   label: string;
   category: string;
   issues: string;
-  /** tailwind gradient stops for the card art well */
-  tint: string;
-  accent: string;
-  Icon: typeof Monitor;
+  /** poster gradient (colour comes from the cards, like the reference) */
+  gradient: string;
 }
 
 const DEVICES: Device[] = [
-  { id: "computer", label: "Computers", category: "Desktop & AIO", issues: "No boot · display · software freeze", tint: "from-sky-400/35 via-sky-300/15 to-transparent", accent: "#0284c7", Icon: Monitor },
-  { id: "laptop", label: "Laptops", category: "Faculty & staff", issues: "Battery · charger · Wi-Fi / VPN", tint: "from-blue-400/35 via-blue-300/15 to-transparent", accent: "#2563eb", Icon: Laptop },
-  { id: "scanner", label: "Scanners", category: "Records & OPD", issues: "ADF jam · driver · USB drop", tint: "from-amber-400/35 via-amber-300/15 to-transparent", accent: "#d97706", Icon: ScanLine },
-  { id: "cctv", label: "CCTV", category: "Cameras & NVR", issues: "Feed lost · NVR disk · time drift", tint: "from-slate-400/40 via-slate-300/15 to-transparent", accent: "#475569", Icon: Cctv },
-  { id: "harddisk", label: "Hard Disk", category: "HDD & SSD", issues: "SMART alert · slow boot · data copy", tint: "from-violet-400/35 via-violet-300/15 to-transparent", accent: "#7c3aed", Icon: HardDrive },
-  { id: "ram", label: "RAM", category: "Memory upgrade", issues: "BSOD · beep code · capacity upgrade", tint: "from-emerald-400/35 via-emerald-300/15 to-transparent", accent: "#059669", Icon: MemoryStick },
-  { id: "printer", label: "Printers", category: "Print stations", issues: "Paper jam · toner · spooler offline", tint: "from-teal-400/35 via-teal-300/15 to-transparent", accent: "#0d9488", Icon: Printer },
-  { id: "server", label: "Servers", category: "Core infra", issues: "RAID alert · downtime · UPS", tint: "from-indigo-400/35 via-indigo-300/15 to-transparent", accent: "#4f46e5", Icon: Server },
-  { id: "router", label: "Networking", category: "Switch & Wi-Fi", issues: "LAN drop · dead zone · slow link", tint: "from-cyan-400/35 via-cyan-300/15 to-transparent", accent: "#0891b2", Icon: Router },
+  { id: "computer", label: "Computers", category: "Desktop & AIO", issues: "No boot · display · software freeze", gradient: "linear-gradient(155deg, rgba(56,189,248,.92), rgba(37,99,235,.94))" },
+  { id: "laptop", label: "Laptops", category: "Faculty & staff", issues: "Battery · charger · Wi-Fi / VPN", gradient: "linear-gradient(155deg, rgba(129,140,248,.92), rgba(79,70,229,.94))" },
+  { id: "scanner", label: "Scanners", category: "Records & OPD", issues: "ADF jam · driver · USB drop", gradient: "linear-gradient(155deg, rgba(251,191,36,.94), rgba(234,88,12,.94))" },
+  { id: "cctv", label: "CCTV", category: "Cameras & NVR", issues: "Feed lost · NVR disk · time drift", gradient: "linear-gradient(155deg, rgba(100,116,139,.94), rgba(15,23,42,.96))" },
+  { id: "harddisk", label: "Hard Disk", category: "HDD & SSD", issues: "SMART alert · slow boot · data copy", gradient: "linear-gradient(155deg, rgba(167,139,250,.92), rgba(109,40,217,.94))" },
+  { id: "ram", label: "RAM", category: "Memory upgrade", issues: "BSOD · beep code · capacity upgrade", gradient: "linear-gradient(155deg, rgba(52,211,153,.92), rgba(4,120,87,.94))" },
+  { id: "printer", label: "Printers", category: "Print stations", issues: "Paper jam · toner · spooler offline", gradient: "linear-gradient(155deg, rgba(45,212,191,.92), rgba(15,118,110,.94))" },
+  { id: "server", label: "Servers", category: "Core infra", issues: "RAID alert · downtime · UPS", gradient: "linear-gradient(155deg, rgba(96,165,250,.92), rgba(30,58,138,.95))" },
+  { id: "router", label: "Networking", category: "Switch & Wi-Fi", issues: "LAN drop · dead zone · slow link", gradient: "linear-gradient(155deg, rgba(34,211,238,.92), rgba(3,105,161,.94))" },
 ];
 
-/** Small recognisable line illustration per device (drawn, not stock imagery). */
-function DeviceArt({ device }: { device: Device }) {
-  const s = { stroke: device.accent, fill: "none", strokeWidth: 3.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  const soft = { fill: device.accent, opacity: 0.16 };
+/** Big white line illustration filling the poster card. */
+function DeviceArt({ id }: { id: DeviceId }) {
+  const s = {
+    stroke: "rgba(255,255,255,.96)",
+    fill: "none",
+    strokeWidth: 3.4,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+  const soft = { fill: "rgba(255,255,255,.35)", stroke: "none" };
   return (
-    <svg viewBox="0 0 120 84" className="h-full w-full" aria-hidden="true">
-      {device.id === "computer" && (
-        <g {...s}><rect x="18" y="10" width="84" height="54" rx="7" /><path d="M18 52h84M52 64v8M38 76h44" /><rect x="27" y="19" width="38" height="7" rx="3.5" {...soft} stroke="none" /><path d="M27 36h52M27 44h34" opacity="0.55" /></g>
-      )}
-      {device.id === "laptop" && (
-        <g {...s}><rect x="28" y="12" width="64" height="44" rx="6" /><path d="M16 68h88l-7-12H23z" /><rect x="37" y="21" width="30" height="6" rx="3" {...soft} stroke="none" /><path d="M37 36h42M37 44h26" opacity="0.55" /></g>
-      )}
-      {device.id === "scanner" && (
-        <g {...s}><path d="M38 8h44v22H38z" /><path d="M46 16h28M46 23h20" opacity="0.55" /><rect x="14" y="36" width="92" height="30" rx="8" /><path d="M14 50h92" /><circle cx="94" cy="58" r="3" {...soft} stroke="none" /><path d="M28 58h34" opacity="0.55" /></g>
-      )}
-      {device.id === "cctv" && (
-        <g {...s}><path d="M30 14v14l34 12" /><rect x="58" y="30" width="48" height="24" rx="12" transform="rotate(18 82 42)" /><circle cx="96" cy="50" r="7" /><circle cx="96" cy="50" r="2.6" {...soft} stroke="none" /><path d="M18 14h24" /></g>
-      )}
-      {device.id === "harddisk" && (
-        <g {...s}><rect x="24" y="10" width="72" height="64" rx="10" /><circle cx="54" cy="42" r="19" /><circle cx="54" cy="42" r="5" /><path d="M54 42 82 24" /><circle cx="84" cy="62" r="3" {...soft} stroke="none" /><path d="M34 66h22" opacity="0.55" /></g>
-      )}
-      {device.id === "ram" && (
-        <g {...s}><rect x="10" y="26" width="100" height="34" rx="5" /><path d="M18 60v10M30 60v10M42 60v10M54 60v10M66 60v10M78 60v10M90 60v10M102 60v10" />{[20, 38, 56, 74].map((x) => (<rect key={x} x={x} y="34" width="13" height="18" rx="2.5" {...soft} />))}</g>
-      )}
-      {device.id === "printer" && (
-        <g {...s}><path d="M36 8h48v24H36z" /><path d="M44 17h32" opacity="0.55" /><rect x="16" y="32" width="88" height="30" rx="8" /><path d="M34 54h52v20H34z" /><path d="M42 63h36M42 69h24" opacity="0.55" /><circle cx="92" cy="43" r="3" {...soft} stroke="none" /></g>
-      )}
-      {device.id === "server" && (
-        <g {...s}><rect x="28" y="8" width="64" height="68" rx="8" /><path d="M28 30h64M28 53h64" /><circle cx="40" cy="19" r="3" {...soft} stroke="none" /><circle cx="40" cy="41" r="3" {...soft} stroke="none" /><circle cx="40" cy="64" r="3" {...soft} stroke="none" /><path d="M54 19h26M54 41h26M54 64h26" opacity="0.55" /></g>
-      )}
-      {device.id === "router" && (
-        <g {...s}><path d="M34 40 24 12M86 40l10-28" /><circle cx="24" cy="10" r="3.4" {...soft} stroke="none" /><circle cx="96" cy="10" r="3.4" {...soft} stroke="none" /><rect x="16" y="42" width="88" height="26" rx="9" /><circle cx="32" cy="55" r="3" {...soft} stroke="none" /><circle cx="46" cy="55" r="3" {...soft} stroke="none" /><path d="M64 55h28" opacity="0.55" /></g>
-      )}
+    <svg viewBox="0 0 120 92" className="h-full w-full drop-shadow-[0_10px_18px_rgba(0,0,0,.25)]" aria-hidden="true">
+      {id === "computer" && (<g {...s}><rect x="14" y="8" width="92" height="60" rx="8" /><path d="M14 54h92M52 68v9M36 82h48" /><rect x="24" y="18" width="42" height="8" rx="4" {...soft} /><path d="M24 36h58M24 45h36" opacity=".65" /></g>)}
+      {id === "laptop" && (<g {...s}><rect x="26" y="10" width="68" height="48" rx="7" /><path d="M12 74h96l-8-16H20z" /><rect x="36" y="20" width="34" height="7" rx="3.5" {...soft} /><path d="M36 37h46M36 46h28" opacity=".65" /></g>)}
+      {id === "scanner" && (<g {...s}><path d="M36 4h48v26H36z" /><path d="M45 13h30M45 21h20" opacity=".65" /><rect x="10" y="38" width="100" height="34" rx="9" /><path d="M10 54h100" /><circle cx="96" cy="63" r="3.4" {...soft} /><path d="M24 63h38" opacity=".65" /></g>)}
+      {id === "cctv" && (<g {...s}><path d="M26 10v18l36 13" /><rect x="56" y="30" width="54" height="27" rx="13.5" transform="rotate(18 83 43)" /><circle cx="99" cy="53" r="8" /><circle cx="99" cy="53" r="3" {...soft} /><path d="M12 10h28" /></g>)}
+      {id === "harddisk" && (<g {...s}><rect x="22" y="6" width="76" height="74" rx="11" /><circle cx="53" cy="43" r="21" /><circle cx="53" cy="43" r="5.5" /><path d="M53 43 84 22" /><circle cx="86" cy="68" r="3.4" {...soft} /><path d="M32 71h24" opacity=".65" /></g>)}
+      {id === "ram" && (<g {...s}><rect x="6" y="24" width="108" height="38" rx="6" /><path d="M15 62v12M28 62v12M41 62v12M54 62v12M67 62v12M80 62v12M93 62v12M106 62v12" />{[17, 37, 57, 77].map((x) => (<rect key={x} x={x} y="33" width="14" height="20" rx="3" {...soft} />))}</g>)}
+      {id === "printer" && (<g {...s}><path d="M34 4h52v28H34z" /><path d="M43 14h34" opacity=".65" /><rect x="12" y="34" width="96" height="32" rx="9" /><path d="M32 58h56v24H32z" /><path d="M41 68h38M41 75h25" opacity=".65" /><circle cx="94" cy="46" r="3.4" {...soft} /></g>)}
+      {id === "server" && (<g {...s}><rect x="26" y="4" width="68" height="78" rx="9" /><path d="M26 30h68M26 56h68" /><circle cx="39" cy="17" r="3.4" {...soft} /><circle cx="39" cy="43" r="3.4" {...soft} /><circle cx="39" cy="69" r="3.4" {...soft} /><path d="M54 17h28M54 43h28M54 69h28" opacity=".65" /></g>)}
+      {id === "router" && (<g {...s}><path d="M32 42 20 10M88 42l12-32" /><circle cx="20" cy="8" r="3.8" {...soft} /><circle cx="100" cy="8" r="3.8" {...soft} /><rect x="12" y="44" width="96" height="30" rx="10" /><circle cx="29" cy="59" r="3.4" {...soft} /><circle cx="44" cy="59" r="3.4" {...soft} /><path d="M63 59h32" opacity=".65" /></g>)}
     </svg>
   );
 }
 
-function DeviceCard({
+function DevicePoster({
   device,
+  index,
   selected,
   onSelect,
-  style,
-  compact = false,
 }: {
   device: Device;
+  index: number;
   selected?: boolean;
   onSelect?: () => void;
-  style?: React.CSSProperties;
-  compact?: boolean;
 }) {
   const inner = (
     <>
-      <span className={cn("block w-full overflow-hidden rounded-[14px] bg-gradient-to-br p-2", device.tint)}>
-        <span className="block aspect-[10/7] w-full">
-          <DeviceArt device={device} />
+      {/* glass shine + specular edge */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,.38)_0%,rgba(255,255,255,.08)_38%,transparent_60%)]" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-0 h-px bg-white/80" />
+      <span className="relative flex items-center justify-between text-[10px] font-bold tracking-[0.16em] text-white/85 uppercase">
+        <span>{String(index + 1).padStart(2, "0")}</span>
+        <span className="rounded-full border border-white/35 bg-white/15 px-2 py-0.5 backdrop-blur-sm">
+          QR asset
         </span>
       </span>
-      <span className="mt-2 block w-full truncate text-left text-[13px] font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm">
-        {device.label}
+      <span className="relative flex flex-1 items-center justify-center px-1 py-2">
+        <DeviceArt id={device.id} />
       </span>
-      {!compact && (
-        <span className="block w-full truncate text-left text-[11px] text-[var(--text-muted)]">
-          {device.category}
+      <span className="relative block">
+        <span className="block text-[clamp(1rem,1.6vw,1.35rem)] leading-tight font-semibold tracking-tight text-white">
+          {device.label}
         </span>
-      )}
+        <span className="block text-xs text-white/75">{device.category}</span>
+      </span>
     </>
   );
   const className = cn(
-    "glass-surface-elevated block rounded-[20px] p-2.5 text-left will-change-transform sm:p-3",
-    selected && "ring-2 ring-[var(--accent-primary)]",
+    "relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-[18px] border border-white/50 p-3.5 text-left shadow-[0_24px_50px_rgba(15,23,42,.22),inset_0_1px_0_rgba(255,255,255,.55)] sm:p-4",
+    selected && "ring-[3px] ring-white ring-offset-2 ring-offset-transparent",
   );
+  const style = { background: device.gradient };
   if (!onSelect) {
     return (
       <div className={className} style={style} aria-hidden="true">
@@ -173,87 +230,7 @@ function DeviceCard({
 }
 
 /* ------------------------------------------------------------------ */
-/* Scroll plumbing                                                     */
-/* ------------------------------------------------------------------ */
-
-function subscribeReducedMotion(onChange: () => void) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-const getReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const getServerReducedMotion = () => false;
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotion,
-    getServerReducedMotion,
-  );
-}
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const smooth = (t: number) => t * t * (3 - 2 * t);
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/**
- * Scroll-scrubbed progress (0..1) for a tall pinned section, smoothed with
- * exponential lerp so motion glides and settles like the reference, and
- * reverses cleanly when scrolling back up.
- */
-function useScrubProgress(ref: RefObject<HTMLElement | null>, reduced: boolean) {
-  const [progress, setProgress] = useState(0);
-  const targetRef = useRef(0);
-  const currentRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const measure = () => {
-      const total = el.offsetHeight - window.innerHeight;
-      const rect = el.getBoundingClientRect();
-      targetRef.current = total > 0 ? clamp01(-rect.top / total) : 0;
-      if (reduced) {
-        currentRef.current = targetRef.current;
-        setProgress(targetRef.current);
-        return;
-      }
-      if (rafRef.current === null) {
-        const tick = () => {
-          const diff = targetRef.current - currentRef.current;
-          currentRef.current += diff * 0.085;
-          if (Math.abs(diff) < 0.0004) {
-            currentRef.current = targetRef.current;
-            setProgress(currentRef.current);
-            rafRef.current = null;
-            return;
-          }
-          setProgress(currentRef.current);
-          rafRef.current = requestAnimationFrame(tick);
-        };
-        rafRef.current = requestAnimationFrame(tick);
-      }
-    };
-
-    measure();
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    };
-  }, [ref, reduced]);
-
-  return progress;
-}
-
-/* ------------------------------------------------------------------ */
-/* Hero — giant staircase headline + cycling parenthesised word        */
+/* Hero — flat pale stage, giant staircase type, cycling (word)        */
 /* ------------------------------------------------------------------ */
 
 const CYCLE_WORD = "fixed";
@@ -264,7 +241,7 @@ function CyclingWord({ reduced }: { reduced: boolean }) {
     if (reduced) return;
     const id = window.setInterval(
       () => setOffset((o) => (o + 1) % CYCLE_WORD.length),
-      1350,
+      1250,
     );
     return () => window.clearInterval(id);
   }, [reduced]);
@@ -276,93 +253,98 @@ function CyclingWord({ reduced }: { reduced: boolean }) {
   );
 }
 
-const HERO_CHIPS: { device: Device; className: string; delay: string }[] = [
-  { device: DEVICES[0]!, className: "left-[4%] top-[16%] -rotate-6", delay: "0s" },
-  { device: DEVICES[3]!, className: "right-[5%] top-[20%] rotate-6", delay: "1.2s" },
-  { device: DEVICES[5]!, className: "left-[7%] bottom-[18%] rotate-3", delay: "2.1s" },
-  { device: DEVICES[1]!, className: "right-[7%] bottom-[22%] -rotate-3", delay: "0.6s" },
-];
+function MaskLine({
+  children,
+  delay,
+  className,
+}: {
+  children: React.ReactNode;
+  delay: string;
+  className?: string;
+}) {
+  return (
+    <span className={cn("premotio-mask block", className)}>
+      <span className="premotio-mask-inner block" style={{ animationDelay: delay }}>
+        {children}
+      </span>
+    </span>
+  );
+}
 
 export function PremotioHero() {
   const reduced = useReducedMotion();
-  const [scrolled, setScrolled] = useState(0);
-  useEffect(() => {
-    const onScroll = () => setScrolled(clamp01(window.scrollY / 520));
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const subRef = useRef<HTMLDivElement | null>(null);
+
+  useScrub(
+    heroRef,
+    (p) => {
+      if (innerRef.current) {
+        innerRef.current.style.transform = `translate3d(0, ${-p * 120}px, 0)`;
+        innerRef.current.style.opacity = String(1 - p * 0.85);
+      }
+      if (subRef.current) {
+        subRef.current.style.opacity = String(clamp01(p * 3.2));
+        subRef.current.style.transform = `translate3d(0, ${(1 - clamp01(p * 3.2)) * 26}px, 0)`;
+      }
+    },
+    reduced,
+  );
 
   return (
-    <section className="relative flex min-h-[calc(100dvh-6.5rem)] flex-col justify-center overflow-x-clip px-4 py-14 sm:px-8">
-      {HERO_CHIPS.map(({ device, className, delay }) => (
-        <span
-          key={device.id}
-          aria-hidden="true"
-          className={cn(
-            "glass-surface absolute z-0 hidden items-center gap-2 rounded-full py-2 pr-4 pl-2.5 text-xs font-semibold text-[var(--text-secondary)] lg:inline-flex",
-            className,
-          )}
-          style={{
-            animation: reduced ? undefined : `premotio-float 7s ease-in-out ${delay} infinite`,
-            opacity: 1 - scrolled,
-          }}
-        >
-          <device.Icon className="size-4" style={{ color: device.accent }} />
-          {device.label}
-        </span>
-      ))}
+    <section
+      ref={heroRef}
+      className="premotio-stage relative h-[165vh]"
+      aria-label="SDM IT Helpdesk"
+    >
+      <div className="sticky top-0 flex h-dvh flex-col justify-center overflow-hidden px-5 sm:px-10">
+        <div ref={innerRef} className="w-full will-change-transform">
+          <h1 className="text-[clamp(3rem,9.2vw,9.5rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
+            <MaskLine delay="0.05s">Every device.</MaskLine>
+            <MaskLine delay="0.18s" className="pl-[14vw] sm:pl-[18%]">
+              One scan.
+            </MaskLine>
+            <MaskLine delay="0.31s" className="pl-[28vw] sm:pl-[36%]">
+              Problem <CyclingWord reduced={reduced} />
+            </MaskLine>
+          </h1>
 
-      <div
-        className="relative z-10 mx-auto w-full max-w-7xl"
-        style={{
-          transform: `translateY(${-scrolled * 56}px)`,
-          opacity: 1 - scrolled * 0.55,
-        }}
-      >
-        <p className="glass-enter mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-          <QrCode className="size-3.5" aria-hidden="true" />
-          SDM IT Helpdesk · QR asset ticketing
-        </p>
-        <h1 className="text-[clamp(2.6rem,8vw,7.5rem)] leading-[0.95] font-medium tracking-[-0.03em] text-[var(--text-primary)]">
-          <span className="glass-enter block">Every device.</span>
-          <span className="glass-enter-delay-1 block pl-[10vw] sm:pl-[15%]">
-            One scan.
-          </span>
-          <span className="glass-enter-delay-2 block pl-[18vw] sm:pl-[30%]">
-            Problem <CyclingWord reduced={reduced} />
-          </span>
-        </h1>
-
-        <div
-          className="mt-9 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
-          style={{ opacity: 0.25 + (1 - scrolled) * 0.75 }}
-        >
-          <p className="max-w-md text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-            Computers, laptops, scanners, CCTV, hard disks, RAM and every other
-            IT device on campus — scan its QR label, report the issue, and
-            track it to closure. No staff account needed.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="#track"
-              className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-6 text-sm font-semibold text-[var(--bg-canvas-elevated)] shadow-sm"
-            >
-              Track a ticket
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
-            <Link
-              href="/login"
-              className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-6 text-sm font-semibold text-[var(--text-primary)]"
-            >
-              Operator sign in
-            </Link>
+          <div
+            ref={subRef}
+            className="mt-10 flex flex-col gap-7 will-change-transform sm:mt-14 sm:flex-row sm:items-end sm:justify-between"
+            style={{ opacity: 0 }}
+          >
+            <p className="max-w-md text-lg leading-snug font-medium text-[var(--text-secondary)] sm:text-[1.35rem]">
+              Computers, laptops, scanners, CCTV, hard disks, RAM and every
+              other IT device on campus — scan its QR label, report the issue,
+              track it to closure.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="#track"
+                className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-7 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
+              >
+                Track a ticket
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </a>
+              <Link
+                href="/login"
+                className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Operator sign in
+              </Link>
+            </div>
           </div>
         </div>
 
-        <p className="mt-14 flex items-center gap-3 text-xs font-medium tracking-[0.18em] text-[var(--text-muted)] uppercase">
-          <span aria-hidden="true" className="inline-block h-8 w-px bg-[var(--text-muted)]/50" />
-          Scroll — watch the devices move
+        <p className="absolute bottom-7 left-5 flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] text-[var(--text-muted)] uppercase sm:left-10">
+          <span aria-hidden="true" className="premotio-scroll-line block h-9 w-px bg-[var(--text-muted)]/60" />
+          Scroll
+        </p>
+        <p className="absolute right-5 bottom-7 hidden items-center gap-2 text-[11px] font-semibold tracking-[0.22em] text-[var(--text-muted)] uppercase sm:right-10 md:flex">
+          <QrCode className="size-4" aria-hidden="true" />
+          SDM IT Helpdesk
         </p>
       </div>
     </section>
@@ -370,10 +352,10 @@ export function PremotioHero() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Morphing device formations — arc -> ring -> grid -> field -> trail  */
+/* Morphing formations — cards spread across the FULL screen           */
 /* ------------------------------------------------------------------ */
 
-/** [x, y] as fractions of stage size from centre, scale, rotate(deg) */
+/** [x, y] fractions of viewport from centre, scale, rotate(deg) */
 type Slot = readonly [number, number, number, number];
 
 const FORMATIONS: { word: string; note: string; slots: Slot[] }[] = [
@@ -381,45 +363,45 @@ const FORMATIONS: { word: string; note: string; slots: Slot[] }[] = [
     word: "Support",
     note: "Every registered device, one helpdesk.",
     slots: [
-      [-0.42, 0.16, 0.78, -14], [-0.31, -0.06, 0.9, -9], [-0.17, -0.24, 1, -5],
-      [0, -0.31, 1.12, 0], [0.17, -0.24, 1, 5], [0.31, -0.06, 0.9, 9],
-      [0.42, 0.16, 0.78, 14], [-0.2, 0.3, 0.72, -6], [0.2, 0.3, 0.72, 6],
+      [-0.44, 0.2, 0.72, -14], [-0.33, -0.08, 0.88, -9], [-0.18, -0.27, 1.02, -5],
+      [0, -0.34, 1.16, 0], [0.18, -0.27, 1.02, 5], [0.33, -0.08, 0.88, 9],
+      [0.44, 0.2, 0.72, 14], [-0.22, 0.34, 0.66, -6], [0.22, 0.34, 0.66, 6],
     ],
   },
   {
     word: "Monitor",
     note: "CCTV, servers and network — watched in a ring.",
     slots: [
-      [0, -0.37, 0.84, 0], [0.24, -0.28, 0.84, 8], [0.37, -0.05, 0.84, 14],
-      [0.32, 0.19, 0.84, 8], [0.13, 0.35, 0.84, 3], [-0.13, 0.35, 0.84, -3],
-      [-0.32, 0.19, 0.84, -8], [-0.37, -0.05, 0.84, -14], [-0.24, -0.28, 0.84, -8],
+      [0, -0.38, 0.86, 0], [0.26, -0.29, 0.86, 8], [0.4, -0.05, 0.86, 14],
+      [0.35, 0.21, 0.86, 8], [0.14, 0.37, 0.86, 3], [-0.14, 0.37, 0.86, -3],
+      [-0.35, 0.21, 0.86, -8], [-0.4, -0.05, 0.86, -14], [-0.26, -0.29, 0.86, -8],
     ],
   },
   {
     word: "Repair",
     note: "Staggered grid — each ticket in its place.",
     slots: [
-      [-0.31, -0.32, 0.92, 0], [0, -0.26, 0.92, 0], [0.31, -0.32, 0.92, 0],
-      [-0.31, -0.02, 0.92, 0], [0, 0.04, 0.92, 0], [0.31, -0.02, 0.92, 0],
-      [-0.31, 0.28, 0.92, 0], [0, 0.34, 0.92, 0], [0.31, 0.28, 0.92, 0],
+      [-0.35, -0.34, 0.94, 0], [0, -0.27, 0.94, 0], [0.35, -0.34, 0.94, 0],
+      [-0.35, -0.02, 0.94, 0], [0, 0.05, 0.94, 0], [0.35, -0.02, 0.94, 0],
+      [-0.35, 0.3, 0.94, 0], [0, 0.37, 0.94, 0], [0.35, 0.3, 0.94, 0],
     ],
   },
   {
     word: "Upgrade",
     note: "RAM, SSD, hard disk — scattered needs, sorted.",
     slots: [
-      [-0.4, -0.3, 0.8, -11], [-0.08, -0.36, 1.05, 4], [0.3, -0.28, 0.72, 12],
-      [-0.34, 0.02, 1.1, 6], [0.02, -0.04, 0.78, -8], [0.38, 0.04, 0.95, -5],
-      [-0.28, 0.34, 0.74, 9], [0.1, 0.3, 1.08, -4], [0.42, 0.36, 0.68, 13],
+      [-0.44, -0.32, 0.78, -11], [-0.09, -0.38, 1.1, 4], [0.32, -0.3, 0.68, 12],
+      [-0.38, 0.02, 1.14, 6], [0.02, -0.05, 0.74, -8], [0.42, 0.03, 0.98, -5],
+      [-0.3, 0.36, 0.7, 9], [0.11, 0.32, 1.12, -4], [0.45, 0.38, 0.62, 13],
     ],
   },
   {
     word: "Protect",
     note: "A rising trail — from complaint to closure.",
     slots: [
-      [-0.42, 0.36, 0.64, -10], [-0.32, 0.27, 0.7, -7], [-0.21, 0.18, 0.76, -5],
-      [-0.11, 0.09, 0.82, -2], [0, 0, 0.9, 0], [0.11, -0.09, 0.96, 2],
-      [0.21, -0.18, 1.02, 5], [0.32, -0.27, 1.08, 7], [0.42, -0.36, 1.14, 10],
+      [-0.45, 0.38, 0.6, -10], [-0.34, 0.29, 0.68, -7], [-0.23, 0.19, 0.76, -5],
+      [-0.11, 0.1, 0.84, -2], [0, 0, 0.92, 0], [0.11, -0.1, 1, 2],
+      [0.23, -0.19, 1.08, 5], [0.34, -0.29, 1.14, 7], [0.45, -0.38, 1.2, 10],
     ],
   },
 ];
@@ -427,200 +409,230 @@ const FORMATIONS: { word: string; note: string; slots: Slot[] }[] = [
 export function DeviceMorphShowcase() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const progress = useScrubProgress(sectionRef, reduced);
-  const [stage, setStage] = useState({ w: 720, h: 560 });
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const wordRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeRef = useRef(0);
   const [selected, setSelected] = useState<Device>(DEVICES[0]!);
-
+  const selectedRef = useRef(selected.id);
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const rect = entries[0]?.contentRect;
-      if (rect) setStage({ w: rect.width, h: rect.height });
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    selectedRef.current = selected.id;
+  }, [selected]);
 
-  const scaled = progress * (FORMATIONS.length - 1);
-  const fromIdx = Math.min(FORMATIONS.length - 2, Math.floor(scaled));
-  const frac = smooth(clamp01(scaled - fromIdx));
-  const activeIdx = Math.round(scaled);
-  const active = FORMATIONS[activeIdx]!;
-  const cardW = Math.max(74, Math.min(168, stage.w * 0.235));
+  useScrub(
+    sectionRef,
+    (progress) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scaled = progress * (FORMATIONS.length - 1);
+      const fromIdx = Math.min(FORMATIONS.length - 2, Math.floor(scaled));
+      const frac = smooth(clamp01(scaled - fromIdx));
+      const centreX = vw >= 900 ? vw * 0.07 : 0;
+      const xFactor = vw >= 900 ? 0.9 : 1;
+
+      DEVICES.forEach((device, i) => {
+        const el = cardRefs.current[i];
+        if (!el) return;
+        const a = FORMATIONS[fromIdx]!.slots[i]!;
+        const b = FORMATIONS[fromIdx + 1]!.slots[i]!;
+        const x = centreX + lerp(a[0], b[0], frac) * vw * xFactor;
+        const y = lerp(a[1], b[1], frac) * vh;
+        const scale =
+          lerp(a[2], b[2], frac) *
+          (selectedRef.current === device.id ? 1.06 : 1);
+        const rotate = lerp(a[3], b[3], frac);
+        el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,0) rotate(${rotate}deg) scale(${scale})`;
+        el.style.zIndex = selectedRef.current === device.id ? "25" : String(10 + i);
+      });
+
+      wordRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const distance = Math.abs(i - scaled);
+        el.style.opacity = String(Math.max(0.07, 1 - distance * 0.44));
+        el.style.transform = `translate3d(${Math.max(0, 1 - distance) * 14}px,0,0)`;
+        const arrow = el.firstElementChild as HTMLElement | null;
+        if (arrow) arrow.style.opacity = i === Math.round(scaled) ? "1" : "0";
+      });
+
+      const next = Math.round(scaled);
+      tickRefs.current.forEach((el, i) => {
+        if (!el) return;
+        el.style.width = i === next ? "26px" : "12px";
+        el.style.opacity = i === next ? "1" : "0.35";
+      });
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActiveIdx(next);
+      }
+    },
+    reduced,
+  );
 
   if (reduced) {
     return (
-      <section aria-label="Supported IT devices" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8">
-        <h2 className="text-4xl font-medium tracking-tight text-[var(--text-primary)] sm:text-6xl">
+      <section aria-label="Supported IT devices" className="premotio-stage px-5 py-20 sm:px-10">
+        <h2 className="text-5xl font-medium tracking-tight text-[var(--text-primary)] sm:text-7xl">
           Support. Monitor. Repair.
         </h2>
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {DEVICES.map((device) => (
-            <DeviceCard key={device.id} device={device} selected={selected.id === device.id} onSelect={() => setSelected(device)} />
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {DEVICES.map((device, i) => (
+            <DevicePoster
+              key={device.id}
+              device={device}
+              index={i}
+              selected={selected.id === device.id}
+              onSelect={() => setSelected(device)}
+            />
           ))}
         </div>
-        <p className="mt-5 text-sm text-[var(--text-secondary)]">
+        <p className="mt-6 text-base text-[var(--text-secondary)]">
           <strong className="text-[var(--text-primary)]">{selected.label}</strong> — {selected.issues}
         </p>
       </section>
     );
   }
 
+  const active = FORMATIONS[activeIdx]!;
+
   return (
     <section
       ref={sectionRef}
       aria-label="Supported IT devices — scroll to morph the formation"
-      className="relative h-[460vh]"
+      className="premotio-stage relative h-[620vh]"
     >
-      <div className="sticky top-0 flex h-dvh flex-col overflow-hidden px-4 pt-24 pb-6 sm:px-8">
-        {/* tick ruler, like the reference's edge progress indicator */}
-        <div aria-hidden="true" className="absolute top-1/2 right-3 hidden -translate-y-1/2 flex-col gap-2 sm:flex">
+      <div className="sticky top-0 h-dvh overflow-hidden">
+        {/* tick ruler at the screen edge */}
+        <div aria-hidden="true" className="absolute top-1/2 right-4 z-40 flex -translate-y-1/2 flex-col items-end gap-2.5">
           {FORMATIONS.map((f, i) => (
             <span
               key={f.word}
-              className={cn(
-                "block h-px transition-all duration-300",
-                i === activeIdx ? "w-6 bg-[var(--text-primary)]" : "w-3 bg-[var(--text-muted)]/40",
-              )}
+              ref={(el) => {
+                tickRefs.current[i] = el;
+              }}
+              className="block h-[2px] bg-[var(--text-primary)] transition-[width,opacity] duration-300"
+              style={{ width: i === 0 ? 26 : 12, opacity: i === 0 ? 1 : 0.35 }}
             />
           ))}
         </div>
 
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-6">
-          {/* huge word list: active solid + arrow, neighbours fade */}
-          <div className="shrink-0 md:w-[30%]">
-            <ul aria-hidden="true" className="flex gap-4 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible">
-              {FORMATIONS.map((f, i) => {
-                const distance = Math.abs(i - scaled);
-                return (
-                  <li
-                    key={f.word}
-                    className="flex shrink-0 items-baseline gap-2 text-3xl font-medium tracking-tight whitespace-nowrap sm:text-4xl md:text-[clamp(2.4rem,4.6vw,4.4rem)] md:leading-[1.08]"
-                    style={{
-                      color: "var(--text-primary)",
-                      opacity: Math.max(0.08, 1 - distance * 0.42),
-                      transform: `translateX(${Math.max(0, 1 - distance) * 10}px)`,
-                    }}
-                  >
-                    <span
-                      className="text-[0.55em] transition-opacity duration-200"
-                      style={{ opacity: i === activeIdx ? 1 : 0 }}
-                    >
-                      →
-                    </span>
-                    {f.word}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-3 hidden max-w-xs text-sm leading-relaxed text-[var(--text-secondary)] md:block">
-              {active.note}
-            </p>
-          </div>
-
-          {/* morphing stage */}
-          <div ref={stageRef} className="relative min-h-0 flex-1">
-            <div
-              aria-hidden="true"
-              className="absolute top-1/2 left-1/2 size-52 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 bg-white/10 shadow-[inset_0_0_36px_rgba(255,255,255,0.35)] sm:size-72"
-              style={{ opacity: activeIdx === 1 ? 1 : 0.35 }}
+        {/* cards spread across the full screen — no containing box */}
+        {DEVICES.map((device, i) => (
+          <div
+            key={device.id}
+            ref={(el) => {
+              cardRefs.current[i] = el;
+            }}
+            className="absolute top-1/2 left-1/2 will-change-transform"
+            style={{ width: "clamp(112px, 16.5vw, 222px)" }}
+          >
+            <DevicePoster
+              device={device}
+              index={i}
+              selected={selected.id === device.id}
+              onSelect={() => setSelected(device)}
             />
-            {DEVICES.map((device, i) => {
-              const a = FORMATIONS[fromIdx]!.slots[i]!;
-              const b = FORMATIONS[fromIdx + 1]!.slots[i]!;
-              const x = lerp(a[0], b[0], frac) * stage.w * 0.87;
-              const y = lerp(a[1], b[1], frac) * stage.h * 0.9;
-              const scale = lerp(a[2], b[2], frac);
-              const rotate = lerp(a[3], b[3], frac);
-              const isSelected = selected.id === device.id;
-              return (
-                <div
-                  key={device.id}
-                  className="absolute top-1/2 left-1/2"
-                  style={{
-                    width: cardW,
-                    zIndex: isSelected ? 30 : 10 + i,
-                    transform: `translate(-50%,-50%) translate3d(${x}px,${y}px,0) rotate(${rotate}deg) scale(${isSelected ? scale * 1.07 : scale})`,
-                  }}
-                >
-                  <DeviceCard
-                    device={device}
-                    selected={isSelected}
-                    onSelect={() => setSelected(device)}
-                  />
-                </div>
-              );
-            })}
           </div>
-        </div>
+        ))}
 
-        <div className="mx-auto mt-2 flex w-full max-w-7xl items-center justify-center">
-          <p className="glass-surface inline-flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 rounded-full px-5 py-2.5 text-center text-sm">
-            <selected.Icon className="size-4 shrink-0" style={{ color: selected.accent }} aria-hidden="true" />
-            <strong className="font-semibold text-[var(--text-primary)]">{selected.label}</strong>
-            <span className="text-[var(--text-secondary)]">{selected.issues}</span>
-            <span className="hidden text-[var(--text-muted)] sm:inline">· tap a card</span>
+        {/* huge word list over the stage, left */}
+        <div className="pointer-events-none absolute top-1/2 left-5 z-30 -translate-y-1/2 sm:left-10">
+          <ul aria-hidden="true">
+            {FORMATIONS.map((f, i) => (
+              <li
+                key={f.word}
+                ref={(el) => {
+                  wordRefs.current[i] = el;
+                }}
+                className="flex items-baseline gap-3 text-[clamp(2.5rem,6vw,5.4rem)] leading-[1.06] font-medium tracking-[-0.03em] whitespace-nowrap text-[var(--text-primary)] will-change-transform [text-shadow:0_1px_24px_var(--premotio-bg)]"
+                style={{ opacity: i === 0 ? 1 : 0.12 }}
+              >
+                <span className="text-[0.5em] transition-opacity duration-200" style={{ opacity: i === 0 ? 1 : 0 }}>
+                  →
+                </span>
+                {f.word}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 hidden max-w-[240px] text-sm leading-relaxed font-medium text-[var(--text-secondary)] md:block">
+            {active.note}
           </p>
         </div>
+
+        {/* selected device — plain text, no box */}
+        <p className="absolute bottom-7 left-5 z-30 text-sm sm:left-10 sm:text-base">
+          <strong className="font-semibold text-[var(--text-primary)]">{selected.label}</strong>
+          <span className="text-[var(--text-secondary)]"> — {selected.issues}</span>
+        </p>
+        <p className="absolute right-5 bottom-7 z-30 hidden text-[11px] font-semibold tracking-[0.22em] text-[var(--text-muted)] uppercase sm:right-10 md:block">
+          Tap a card
+        </p>
       </div>
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Split scene — diagonal device-card field streaming past pinned text */
+/* Split scene — hard-edged diagonal card field, pinned text           */
 /* ------------------------------------------------------------------ */
 
 export function DiagonalDeviceField() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const progress = useScrubProgress(sectionRef, reduced);
+  const fieldRef = useRef<HTMLDivElement | null>(null);
   const field = [...DEVICES, ...DEVICES, ...DEVICES];
 
+  useScrub(
+    sectionRef,
+    (p) => {
+      if (fieldRef.current) {
+        fieldRef.current.style.transform = `translate(-50%,-50%) rotate(-19deg) translate3d(${-p * 240}px, ${-p * 520}px, 0) scale(1.15)`;
+      }
+    },
+    reduced,
+  );
+
   return (
-    <section ref={sectionRef} aria-label="What the helpdesk covers" className="relative h-[230vh]">
-      <div className="sticky top-0 grid h-dvh grid-rows-[42%_58%] overflow-hidden md:grid-cols-2 md:grid-rows-1">
-        <div className="glass-surface relative m-3 overflow-hidden rounded-[28px] sm:m-5" aria-hidden="true">
+    <section ref={sectionRef} aria-label="What the helpdesk covers" className="premotio-stage relative h-[300vh]">
+      <div className="sticky top-0 grid h-dvh grid-rows-[46%_54%] overflow-hidden md:grid-cols-2 md:grid-rows-1">
+        {/* left half: full-bleed diagonal field, hard edge, no box */}
+        <div className="relative overflow-hidden" aria-hidden="true">
           <div
-            className="absolute top-1/2 left-1/2 grid w-[130%] grid-cols-3 gap-4 will-change-transform"
-            style={{
-              transform: `translate(-50%,-50%) rotate(-18deg) translate3d(${-progress * 130}px, ${-progress * 300}px, 0) scale(1.12)`,
-            }}
+            ref={fieldRef}
+            className="absolute top-1/2 left-1/2 grid w-[135%] grid-cols-3 gap-5 will-change-transform"
+            style={{ transform: "translate(-50%,-50%) rotate(-19deg) scale(1.15)" }}
           >
             {field.map((device, i) => (
-              <DeviceCard key={`${device.id}-${i}`} device={device} compact />
+              <DevicePoster key={`${device.id}-${i}`} device={device} index={i % DEVICES.length} />
             ))}
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)]/35 via-transparent to-[var(--bg-canvas)]/25" />
         </div>
 
-        <div className="flex items-center px-5 pb-10 sm:px-10 md:pb-0">
-          <div className="max-w-lg">
-            <p className="glass-surface inline-flex rounded-full px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+        <div className="flex items-center px-5 pb-12 sm:px-12 md:pb-0">
+          <div className="max-w-xl">
+            <p className="glass-surface inline-flex rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
               QR asset registry
             </p>
-            <h2 className="mt-5 text-4xl leading-[1.02] font-medium tracking-tight text-[var(--text-primary)] sm:text-6xl">
+            <h2 className="mt-6 text-[clamp(2.4rem,5.2vw,4.6rem)] leading-[1.0] font-medium tracking-[-0.03em] text-[var(--text-primary)]">
               Every asset has a name. Every issue has a ticket.
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            <p className="mt-6 max-w-lg text-lg leading-snug font-medium text-[var(--text-secondary)]">
               Each computer, printer, camera and scanner carries a unique QR
               label. Scan it and the complaint lands against the exact device,
               department and location — with SLA timers and a private tracking
               code for the person who reported it.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="#track"
-                className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-6 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
+                className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-7 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
               >
                 Track a ticket
                 <ArrowRight className="size-4" aria-hidden="true" />
               </a>
               <Link
                 href="/dashboard"
-                className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-6 text-sm font-semibold text-[var(--text-primary)]"
+                className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold text-[var(--text-primary)]"
               >
                 Operations console
               </Link>
@@ -641,28 +653,44 @@ const HEADLINE_WORDS = ["Scan", "it.", "Report", "it.", "Track", "it.", "(fixed)
 export function TravellingHeadline() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const progress = useScrubProgress(sectionRef, reduced);
+  const trackRef = useRef<HTMLParagraphElement | null>(null);
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useScrub(
+    sectionRef,
+    (p) => {
+      if (trackRef.current) {
+        trackRef.current.style.transform = `translate3d(${lerp(3, -76, p)}%,0,0)`;
+      }
+      wordRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const lit = clamp01(p * HEADLINE_WORDS.length * 1.18 - i + 0.6);
+        el.style.opacity = String(0.13 + lit * 0.87);
+      });
+    },
+    reduced,
+  );
 
   return (
-    <section ref={sectionRef} aria-label="Scan it. Report it. Track it." className="relative h-[210vh]">
+    <section ref={sectionRef} aria-label="Scan it. Report it. Track it." className="premotio-stage relative h-[260vh]">
       <div className="sticky top-0 flex h-dvh items-center overflow-hidden">
         <p
+          ref={trackRef}
           aria-hidden="true"
-          className="text-[clamp(3.5rem,11vw,11rem)] leading-none font-medium tracking-[-0.03em] whitespace-nowrap will-change-transform"
-          style={{ transform: `translate3d(${lerp(2, -74, progress)}%,0,0)` }}
+          className="text-[clamp(4rem,12.5vw,12rem)] leading-none font-medium tracking-[-0.035em] whitespace-nowrap text-[var(--text-primary)] will-change-transform"
         >
-          {HEADLINE_WORDS.map((word, i) => {
-            const lit = clamp01(progress * HEADLINE_WORDS.length * 1.15 - i + 0.6);
-            return (
-              <span
-                key={`${word}-${i}`}
-                className="mr-[0.28em]"
-                style={{ color: "var(--text-primary)", opacity: 0.14 + lit * 0.86 }}
-              >
-                {word}
-              </span>
-            );
-          })}
+          {HEADLINE_WORDS.map((word, i) => (
+            <span
+              key={`${word}-${i}`}
+              ref={(el) => {
+                wordRefs.current[i] = el;
+              }}
+              className="mr-[0.3em]"
+              style={{ opacity: 0.13 }}
+            >
+              {word}
+            </span>
+          ))}
         </p>
       </div>
     </section>
@@ -670,7 +698,7 @@ export function TravellingHeadline() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Numbered steps with active/faded column                             */
+/* Numbered steps — active/faded column + glass ticket mock            */
 /* ------------------------------------------------------------------ */
 
 const STEPS = [
@@ -683,67 +711,90 @@ const STEPS = [
 export function HowItWorksSteps() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
-  const progress = useScrubProgress(sectionRef, reduced);
-  const activeIdx = Math.min(STEPS.length - 1, Math.round(progress * (STEPS.length - 1)));
+  const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeRef = useRef(0);
+
+  useScrub(
+    sectionRef,
+    (p) => {
+      const scaled = p * (STEPS.length - 1);
+      stepRefs.current.forEach((el, i) => {
+        if (!el) return;
+        el.style.opacity = String(Math.max(0.18, 1 - Math.abs(i - scaled) * 0.58));
+      });
+      const next = Math.min(STEPS.length - 1, Math.round(scaled));
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActiveIdx(next);
+      }
+    },
+    reduced,
+  );
+
   const active = STEPS[activeIdx]!;
 
   return (
-    <section ref={sectionRef} aria-label="How it works" className="relative h-[320vh]">
-      <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-4 py-20 sm:px-8">
-        <div className="mx-auto grid w-full max-w-6xl items-center gap-8 md:grid-cols-[55%_45%]">
-          {/* live glass mock that follows the active step */}
-          <div className="glass-surface-elevated relative order-2 overflow-hidden rounded-[28px] p-6 sm:p-8 md:order-1" aria-hidden="true">
+    <section ref={sectionRef} aria-label="How it works" className="premotio-stage relative h-[380vh]">
+      <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-5 py-20 sm:px-12">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 md:grid-cols-[52%_48%]">
+          <div className="glass-surface-elevated relative order-2 overflow-hidden rounded-[28px] p-6 sm:p-9 md:order-1" aria-hidden="true">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <QrCode className="size-5 text-[var(--accent-primary)]" />
+              <span className="inline-flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                <QrCode className="size-6 text-[var(--accent-primary)]" />
                 {active.mock}
               </span>
               <span className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
                 Step {activeIdx + 1} / {STEPS.length}
               </span>
             </div>
-            <div key={activeIdx} className="glass-enter mt-6 space-y-3">
+            <div key={activeIdx} className="glass-enter mt-7 space-y-3">
               {active.lines.map((line, i) => (
                 <div
                   key={line}
-                  className="flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3.5 text-sm font-medium text-[var(--text-primary)]"
-                  style={{ opacity: 1 - i * 0.18 }}
+                  className="flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-4 text-[15px] font-medium text-[var(--text-primary)]"
+                  style={{ opacity: 1 - i * 0.16 }}
                 >
                   <span className="size-2 shrink-0 rounded-full bg-[var(--accent-primary)]" />
                   {line}
                 </div>
               ))}
             </div>
-            <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
+            <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
               <div
-                className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-300"
+                className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-500"
                 style={{ width: `${((activeIdx + 1) / STEPS.length) * 100}%` }}
               />
             </div>
           </div>
 
-          <ol className="order-1 space-y-5 md:order-2 md:space-y-7">
-            {STEPS.map((step, i) => {
-              const distance = Math.abs(i - progress * (STEPS.length - 1));
-              return (
-                <li
-                  key={step.title}
-                  style={{ opacity: Math.max(0.22, 1 - distance * 0.55) }}
+          <ol className="order-1 space-y-6 md:order-2 md:space-y-9">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.title}
+                ref={(el) => {
+                  stepRefs.current[i] = el;
+                }}
+                style={{ opacity: i === 0 ? 1 : 0.25 }}
+              >
+                <p className="flex items-center gap-3.5">
+                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border-strong)] bg-[var(--glass-bg-subtle)] text-xs font-bold text-[var(--text-primary)]">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
+                    {step.title}
+                  </span>
+                </p>
+                <p
+                  className={cn(
+                    "mt-2 pl-[3.25rem] text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base",
+                    i === activeIdx ? "block" : "hidden md:block",
+                  )}
                 >
-                  <p className="flex items-center gap-3">
-                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border-strong)] bg-[var(--glass-bg-subtle)] text-xs font-bold text-[var(--text-primary)]">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-                      {step.title}
-                    </span>
-                  </p>
-                  <p className={cn("mt-1.5 pl-11 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base", i === activeIdx ? "block" : "hidden md:block")}>
-                    {step.body}
-                  </p>
-                </li>
-              );
-            })}
+                  {step.body}
+                </p>
+              </li>
+            ))}
           </ol>
         </div>
       </div>
@@ -752,39 +803,41 @@ export function HowItWorksSteps() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Final CTA — mirrors the hero, then a giant glass wordmark footer    */
+/* Final CTA mirrors the hero + giant wordmark footer                  */
 /* ------------------------------------------------------------------ */
 
 export function FinalCta() {
   const reduced = useReducedMotion();
   return (
-    <section className="relative overflow-x-clip px-4 py-24 sm:px-8 sm:py-32">
-      <div className="mx-auto max-w-6xl text-center">
-        <h2 className="text-left text-[clamp(2.4rem,7.5vw,6.5rem)] leading-[0.95] font-medium tracking-[-0.03em] text-[var(--text-primary)]">
+    <section className="premotio-stage relative overflow-hidden px-5 py-28 sm:px-10 sm:py-36">
+      <div className="mx-auto max-w-7xl">
+        <h2 className="text-[clamp(3rem,9.2vw,9.5rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
           <span className="block">Device down?</span>
-          <span className="block pl-[12vw] sm:pl-[16%]">Scan it.</span>
-          <span className="block pl-[22vw] sm:pl-[32%]">
+          <span className="block pl-[14vw] sm:pl-[18%]">Scan it.</span>
+          <span className="block pl-[28vw] sm:pl-[36%]">
             Get it <CyclingWord reduced={reduced} />
           </span>
         </h2>
-        <p className="mx-auto mt-8 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-          One scan raises the ticket against the exact asset — computer,
-          laptop, scanner, CCTV, hard disk, RAM or anything else with a label.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="#track"
-            className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-7 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
-          >
-            Track a ticket
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </a>
-          <Link
-            href="/login"
-            className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold text-[var(--text-primary)]"
-          >
-            Operator sign in
-          </Link>
+        <div className="mt-12 flex flex-col items-start gap-7 sm:flex-row sm:items-end sm:justify-between">
+          <p className="max-w-md text-lg leading-snug font-medium text-[var(--text-secondary)]">
+            One scan raises the ticket against the exact asset — computer,
+            laptop, scanner, CCTV, hard disk, RAM or anything else with a label.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="#track"
+              className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-7 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
+            >
+              Track a ticket
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+            <Link
+              href="/login"
+              className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Operator sign in
+            </Link>
+          </div>
         </div>
       </div>
     </section>
@@ -793,34 +846,37 @@ export function FinalCta() {
 
 export function GiantWordmarkFooter() {
   return (
-    <footer className="relative overflow-hidden px-4 pt-10 pb-6 sm:px-8">
-      <div className="glass-surface-elevated mx-auto max-w-7xl rounded-[32px] px-6 pt-8 pb-5 sm:px-10">
-        <div className="flex flex-wrap items-start justify-between gap-6 text-sm">
-          <p className="max-w-xs leading-relaxed text-[var(--text-secondary)]">
+    <footer className="relative overflow-hidden bg-[#0b0f16] px-5 pt-12 pb-6 text-white sm:px-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-wrap items-start justify-between gap-8 text-sm">
+          <p className="max-w-xs leading-relaxed text-white/60">
             SDM IT Helpdesk — QR-based asset ticketing for the college &amp;
             hospital. Developed by{" "}
-            <strong className="font-semibold text-[var(--text-primary)]">Darshan Rao</strong>.
+            <strong className="font-semibold text-white">Darshan Rao</strong>.
           </p>
-          <nav aria-label="Footer" className="flex gap-10">
-            <span className="flex flex-col gap-2">
-              <span className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">Helpdesk</span>
-              <a href="#track" className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Track ticket</a>
-              <Link href="/dashboard" className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Console</Link>
-              <Link href="/login" className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Sign in</Link>
+          <nav aria-label="Footer" className="flex gap-12">
+            <span className="flex flex-col gap-2.5">
+              <span className="text-xs font-semibold tracking-wide text-white/40 uppercase">Helpdesk</span>
+              <a href="#track" className="text-white/70 hover:text-white">Track ticket</a>
+              <Link href="/dashboard" className="text-white/70 hover:text-white">Console</Link>
+              <Link href="/login" className="text-white/70 hover:text-white">Sign in</Link>
             </span>
-            <span className="hidden flex-col gap-2 sm:flex">
-              <span className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">Devices</span>
-              <span className="text-[var(--text-secondary)]">Computers · Laptops</span>
-              <span className="text-[var(--text-secondary)]">CCTV · Scanners</span>
-              <span className="text-[var(--text-secondary)]">Hard disk · RAM</span>
+            <span className="hidden flex-col gap-2.5 sm:flex">
+              <span className="text-xs font-semibold tracking-wide text-white/40 uppercase">Devices</span>
+              <span className="text-white/70">Computers · Laptops</span>
+              <span className="text-white/70">CCTV · Scanners</span>
+              <span className="text-white/70">Hard disk · RAM</span>
             </span>
           </nav>
         </div>
         <p
           aria-hidden="true"
-          className="mt-6 text-center text-[clamp(3.2rem,12.5vw,11rem)] leading-[0.9] font-bold tracking-[-0.04em] whitespace-nowrap text-[var(--text-primary)]/90 select-none"
+          className="mt-10 text-center text-[clamp(3.4rem,13vw,12.5rem)] leading-[0.88] font-bold tracking-[-0.045em] whitespace-nowrap text-white select-none"
         >
           sdm helpdesk
+        </p>
+        <p className="mt-5 text-center text-xs text-white/35">
+          SDM Institute of Ayurveda &amp; Hospital · IT Support &amp; Asset Ticketing
         </p>
       </div>
     </footer>

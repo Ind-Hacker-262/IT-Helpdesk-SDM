@@ -11,6 +11,7 @@ import {
   GiantWordmarkFooter,
   HowItWorksSteps,
   PremotioHero,
+  SmoothScroll,
   TravellingHeadline,
 } from "@/components/portal/premotio-scroll-landing";
 import { TrackLookupForm } from "@/components/portal/track-lookup-form";
@@ -24,8 +25,9 @@ import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
-      <div className="sticky top-3 z-30 px-3 sm:px-6">
-        <header className="glass-surface-elevated mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full px-3 sm:h-16 sm:px-5">
+      <SmoothScroll />
+      <div className="fixed inset-x-0 top-3 z-40 px-3 sm:top-4 sm:px-4">
+        <header className="glass-surface-elevated flex h-14 w-full items-center justify-between gap-2 rounded-full px-4 sm:h-[4.5rem] sm:px-6">
           <Link href="/" className="flex min-w-0 items-center gap-2">
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-xs">
               <QrCode className="size-4" aria-hidden="true" />
@@ -68,7 +70,7 @@ export default function HomePage() {
         </div>
 
         {/* Functional entry points — unchanged behaviour, glass styling */}
-        <section id="track" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16 sm:px-8 sm:py-20">
+        <section id="track" className="premotio-stage w-full scroll-mt-24 px-5 py-20 sm:px-10 sm:py-28"><div className="mx-auto w-full max-w-6xl">
           <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <h2 className="text-4xl font-medium tracking-tight text-[var(--text-primary)] sm:text-6xl">
@@ -137,7 +139,7 @@ export default function HomePage() {
               </GlassSurface>
             </div>
           </div>
-        </section>
+        </div></section>
 
         <FinalCta />
       </main>

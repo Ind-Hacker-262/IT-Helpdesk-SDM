@@ -597,19 +597,69 @@
   /* Keep legacy selector names clean inside component layer above */
 }
 
-/* Premotio-inspired landing: gentle float for hero device chips */
-@keyframes premotio-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(var(--premotio-tilt, 0deg));
-  }
-  50% {
-    transform: translate3d(0, -12px, 0) rotate(var(--premotio-tilt, 0deg));
+
+/* Premotio same-to-same landing: flat pale stage, mask-reveal hero lines */
+:root {
+  --premotio-bg: #f2f3f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --premotio-bg: #0e141f;
   }
 }
-
+.dark {
+  --premotio-bg: #0e141f;
+}
+.premotio-stage {
+  background-color: var(--premotio-bg);
+}
+@keyframes premotio-rise {
+  from {
+    transform: translate3d(0, 112%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.premotio-mask {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.premotio-mask-inner {
+  animation: premotio-rise 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+@keyframes premotio-scroll-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    transform-origin: top;
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+}
+.premotio-scroll-line {
+  animation: premotio-scroll-pulse 1.9s ease-in-out infinite;
+}
+/* Lenis smooth-scroll recommended styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
 @media (prefers-reduced-motion: reduce) {
-  [style*="premotio-float"] {
+  .premotio-mask-inner,
+  .premotio-scroll-line {
     animation: none !important;
   }
 }
