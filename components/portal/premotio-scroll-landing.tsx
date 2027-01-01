@@ -59,7 +59,7 @@ export function SmoothScroll() {
   useEffect(() => {
     if (reduced) return;
     const lenis = new Lenis({
-      lerp: 0.072,
+      lerp: 0.085,
       smoothWheel: true,
       syncTouch: false,
       anchors: { offset: -88 },
@@ -97,20 +97,49 @@ function useScrub(
     const el = sectionRef.current;
     if (!el) return;
     let raf = 0;
+    let running = false;
     let current = -1;
-
-    const frame = () => {
-      const total = el.offsetHeight - window.innerHeight;
+    let top = 0;
+    let total = 1;
+    const measure = () => {
       const rect = el.getBoundingClientRect();
-      const target = total > 0 ? clamp01(-rect.top / total) : 0;
+      top = rect.top + window.scrollY;
+      total = Math.max(1, el.offsetHeight - window.innerHeight);
+    };
+    measure();
+    const frame = () => {
+      if (!running) return;
+      const target = clamp01((window.scrollY - top) / total);
       if (current < 0 || reduced) current = target;
-      else current += (target - current) * 0.085;
+      else current += (target - current) * 0.22;
       if (Math.abs(target - current) < 0.00005) current = target;
       applyRef.current(current);
       raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const start = () => {
+      if (running) return;
+      running = true;
+      measure();
+      raf = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) start();
+        else stop();
+      },
+      { rootMargin: "25% 0px" },
+    );
+    observer.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      stop();
+    };
   }, [sectionRef, reduced]);
 }
 
@@ -173,21 +202,26 @@ function DevicePoster({
   index,
   selected,
   onSelect,
+  simple = false,
 }: {
   device: Device;
   index: number;
   selected?: boolean;
   onSelect?: () => void;
+  /** Diagonal-field copies: single art layer, no shine/float (keeps 60fps) */
+  simple?: boolean;
 }) {
   const inner = (
     <>
       {/* glass shine + specular edge + travelling shine line */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,.38)_0%,rgba(255,255,255,.08)_38%,transparent_60%)]" />
-      <span
-        aria-hidden="true"
-        className="premotio-shine pointer-events-none absolute -inset-y-6 left-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)] blur-[2px]"
-        style={{ animationDelay: `${index * 0.45}s` }}
-      />
+      {!simple && (
+        <span
+          aria-hidden="true"
+          className="premotio-shine pointer-events-none absolute -inset-y-6 left-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)]"
+          style={{ animationDelay: `${index * 0.45}s` }}
+        />
+      )}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-0 h-px bg-white/80" />
       <span className="relative flex items-center justify-between text-[10px] font-bold tracking-[0.16em] text-white/85 uppercase">
         <span>{String(index + 1).padStart(2, "0")}</span>
@@ -197,17 +231,23 @@ function DevicePoster({
       </span>
       {/* 3D icon: extruded depth layers, tilted in perspective, floating */}
       <span className="relative flex flex-1 items-center justify-center px-1 py-2 [perspective:700px]">
-        <span className="premotio-icon-3d relative block h-full w-full">
-          <span aria-hidden="true" className="absolute inset-0 translate-x-[7px] translate-y-[8px] opacity-30 blur-[1.5px] brightness-0">
+        {simple ? (
+          <span className="relative block h-full w-full">
             <DeviceArt id={device.id} />
           </span>
-          <span aria-hidden="true" className="absolute inset-0 translate-x-[3.5px] translate-y-[4px] opacity-45">
-            <DeviceArt id={device.id} />
+        ) : (
+          <span className="premotio-icon-3d relative block h-full w-full">
+            <span aria-hidden="true" className="absolute inset-0 translate-x-[7px] translate-y-[8px] opacity-25 brightness-0">
+              <DeviceArt id={device.id} />
+            </span>
+            <span aria-hidden="true" className="absolute inset-0 translate-x-[3.5px] translate-y-[4px] opacity-40">
+              <DeviceArt id={device.id} />
+            </span>
+            <span className="absolute inset-0">
+              <DeviceArt id={device.id} />
+            </span>
           </span>
-          <span className="absolute inset-0">
-            <DeviceArt id={device.id} />
-          </span>
-        </span>
+        )}
       </span>
       <span className="relative block">
         <span className="block text-[clamp(1rem,1.6vw,1.35rem)] leading-tight font-semibold tracking-tight text-white">
@@ -469,12 +509,10 @@ export function DeviceMorphShowcase() {
       const frac = smooth(clamp01(scaled - fromIdx));
       const centreX = vw >= 900 ? vw * 0.04 : 0;
       const xFactor = vw >= 900 ? 0.94 : 1;
-      // Glitch/blur peaks mid-transition between formations.
-      const glitch = Math.sin(frac * Math.PI) * (emergeRaw >= 1 ? 1 : 0);
       if (holeRef.current) {
-        const holeScale = 0.55 + emerge * 0.75 + glitch * 0.18;
-        holeRef.current.style.transform = `translate(-50%,-50%) translate3d(${centreX}px,0,0) scale(${holeScale})`;
-        holeRef.current.style.opacity = String(0.25 + (1 - emerge) * 0.75);
+        // Invisible origin: faint glass ring only while cards emerge, then gone.
+        holeRef.current.style.transform = `translate(-50%,-50%) translate3d(${centreX}px,0,0) scale(${0.35 + emerge * 0.85})`;
+        holeRef.current.style.opacity = String((1 - emerge) * 0.5);
       }
 
       DEVICES.forEach((device, i) => {
@@ -492,20 +530,11 @@ export function DeviceMorphShowcase() {
         const scale =
           lerp(a[2], b[2], frac) *
           (0.08 + ease * 0.92) *
-          (1 - glitch * 0.1) *
           (selectedRef.current === device.id ? 1.06 : 1);
-        const rotate = lerp(a[3], b[3], frac) + (1 - ease) * 26;
-        // 3D tilt from position in the formation + glitch jitter mid-morph.
-        const rotateY = slotX * -34;
-        const rotateX = slotY * 20;
-        const jitter = glitch > 0.55 ? Math.sin(progress * 900 + i * 7) * glitch * 3 : 0;
-        el.style.transform = `translate(-50%,-50%) translate3d(${x + jitter}px,${y}px,0) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotate(${rotate}deg) scale(${scale})`;
+        const rotate = lerp(a[3], b[3], frac) + (1 - ease) * 18;
+        // Reference motion only: translate + scale + slight tilt, transform-only.
+        el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,0) rotate(${rotate}deg) scale(${scale})`;
         el.style.opacity = String(clamp01(cardEmerge * 1.6));
-        const blur = (1 - ease) * 14 + glitch * 5;
-        el.style.filter =
-          blur > 0.15
-            ? `blur(${blur.toFixed(2)}px) drop-shadow(${-glitch * 5}px 0 rgba(255,45,120,.4)) drop-shadow(${glitch * 5}px 0 rgba(0,210,255,.4))`
-            : "";
         el.style.zIndex = selectedRef.current === device.id ? "25" : String(10 + i);
       });
 
@@ -564,18 +593,17 @@ export function DeviceMorphShowcase() {
       aria-label="Supported IT devices — scroll to morph the formation"
       className="premotio-stage relative h-[620vh]"
     >
-      <div className="sticky top-0 h-dvh overflow-hidden [perspective:1500px]">
+      <div className="sticky top-0 h-dvh overflow-hidden">
         {/* the hole the cards come out of */}
         <div
           ref={holeRef}
           aria-hidden="true"
-          className="absolute top-1/2 left-1/2 z-[5] size-[min(46vmin,420px)] rounded-full will-change-transform"
+          className="absolute top-1/2 left-1/2 z-[5] size-[min(40vmin,360px)] rounded-full will-change-transform"
           style={{
             background:
-              "radial-gradient(circle, rgba(2,6,16,.92) 0%, rgba(10,18,34,.78) 34%, rgba(80,110,160,.35) 58%, rgba(255,255,255,.5) 72%, transparent 74%)",
-            boxShadow:
-              "inset 0 0 60px rgba(0,0,0,.75), inset 0 2px 18px rgba(255,255,255,.55), 0 30px 70px rgba(15,23,42,.28)",
-            transform: "translate(-50%,-50%) scale(.55)",
+              "radial-gradient(circle, transparent 52%, rgba(255,255,255,.65) 68%, rgba(160,185,220,.28) 78%, transparent 82%)",
+            transform: "translate(-50%,-50%) scale(.35)",
+            opacity: 0.5,
           }}
         />
         {/* tick ruler at the screen edge */}
@@ -679,7 +707,7 @@ export function DiagonalDeviceField() {
             style={{ transform: "translate(-50%,-50%) rotate(-19deg) scale(1.15)" }}
           >
             {field.map((device, i) => (
-              <DevicePoster key={`${device.id}-${i}`} device={device} index={i % DEVICES.length} />
+              <DevicePoster key={`${device.id}-${i}`} device={device} index={i % DEVICES.length} simple />
             ))}
           </div>
         </div>
