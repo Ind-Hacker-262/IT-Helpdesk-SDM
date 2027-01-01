@@ -16,7 +16,7 @@ const DEVICES = [
 ] as const;
 
 const COUNT = 18;
-const WORDS = ["Carousels", "Rings", "Grids", "Rolls", "Fields", "Reveals", "Trails"];
+const WORDS = ["Scan", "Fill", "Assign", "Repair", "Track", "Verify", "Close"];
 const HOLDS = [[0, 0.03], [0.19, 0.28], [0.35, 0.43], [0.5, 0.56], [0.62, 0.68], [0.74, 0.82], [0.9, 1]];
 
 type Pose = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; dim: number };
@@ -301,7 +301,7 @@ export function PremotioMegaScene() {
     <section ref={section} className="relative h-[1000vh] bg-[#F2F3F5] text-black">
       <style>{`.sdm-shine{animation:sdm-shine 5s ease-in-out infinite}@keyframes sdm-shine{0%,55%{transform:translateX(-150%) rotate(18deg)}100%{transform:translateX(650%) rotate(18deg)}}`}</style>
       <div className="sticky top-0 h-dvh overflow-hidden">
-        <div ref={hero}>
+        <div ref={hero} className="pointer-events-none absolute inset-0 z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5,0_0_3px_#F2F3F5]">
           <p className="absolute left-[3vw] top-[max(76px,11%)] text-[11px] font-bold uppercase tracking-[0.22em] text-black/55">
             SDM IT Helpdesk · QR asset ticketing
           </p>
@@ -309,13 +309,13 @@ export function PremotioMegaScene() {
           <h2 className={`${HEAD} right-[3vw] top-[max(104px,16%)] text-right`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
         </div>
 
-        <div ref={scan} className="invisible absolute bottom-[5%] left-[6vw] right-[6vw] md:bottom-auto md:left-[56%] md:top-[28%]">
+        <div ref={scan} className="invisible absolute bottom-[5%] z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5] left-[6vw] right-[6vw] md:bottom-auto md:left-[56%] md:top-[28%]">
           <h2 className="text-[clamp(40px,6vw,104px)] font-medium leading-[0.95] tracking-[-0.03em]">Start with<br />one scan</h2>
           <p className="mt-6 max-w-sm font-medium">Every computer, printer and CCTV camera in the hospital and college wears its own QR label with a unique asset code.</p>
           <p className="mt-3 max-w-sm text-sm font-semibold text-black/60">Doctors and staff scan, describe the fault, and track the ticket to closure — no phone calls, no staff account needed.</p>
         </div>
 
-        <ul ref={list} className="invisible absolute bottom-[4%] left-[10vw] text-[clamp(24px,5vw,84px)] font-medium leading-[1.08] tracking-[-0.03em] md:bottom-auto md:left-[12vw] md:top-1/2 md:-mt-[3.8em]">
+        <ul ref={list} className="invisible absolute bottom-[4%] z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5] left-[10vw] text-[clamp(24px,5vw,84px)] font-medium leading-[1.08] tracking-[-0.03em] md:bottom-auto md:left-[12vw] md:top-1/2 md:-mt-[3.8em]">
           {WORDS.map((word, i) => (
             <li key={word} ref={(el) => { words.current[i] = el; }} className="whitespace-nowrap will-change-transform">
               <span className="inline-block w-[1.1em]">→</span>{word}
