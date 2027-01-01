@@ -14,6 +14,7 @@ import { GlassDialog } from "@/components/glass/glass-dialog";
 import { GlassInput } from "@/components/glass/glass-input";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { QrStickerPreview } from "@/components/qr/qr-sticker-preview";
 import { Badge } from "@/components/ui/badge";
 
 export interface QrRecordItem {
@@ -150,16 +151,18 @@ export function QrManagementView({
               </div>
 
               {item.dataUrl ? (
-                <div className="flex justify-center rounded-[var(--radius-sm)] border border-[var(--glass-border)] bg-white p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.dataUrl}
-                    alt={`QR code for ${item.assetId}`}
-                    width={160}
-                    height={160}
-                    className="size-40"
-                  />
-                </div>
+                <QrStickerPreview
+                  size="sm"
+                  qr={{
+                    id: item.id,
+                    assetId: item.assetId,
+                    deviceName: item.deviceName,
+                    departmentName: item.departmentName,
+                    publicCode: item.publicCode,
+                    scanUrl: item.scanUrl,
+                    dataUrl: item.dataUrl,
+                  }}
+                />
               ) : (
                 <div className="rounded-[var(--radius-sm)] border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">
                   Revoked{item.revokeReason ? `: ${item.revokeReason}` : ""}

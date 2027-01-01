@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { DeviceDetailActions } from "@/components/devices/device-detail-actions";
 import { GlassPanel } from "@/components/glass/glass-panel";
+import { QrStickerPreview } from "@/components/qr/qr-sticker-preview";
 import { Badge, TicketStatusBadge } from "@/components/ui/badge";
 import { getCurrentActor } from "@/lib/auth/session";
 import { statusDisplayMap } from "@/lib/tickets/formatting";
 import { hasPermission } from "@/permissions";
 import { getDeviceDetail } from "@/services/devices";
+import { buildScanUrl, renderQrDataUrl } from "@/services/qr";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +20,11 @@ export default async function DeviceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const hdrs = await headers();
+  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
+  const proto = hdrs.get("x-forwarded-proto") ?? "http";
+  const baseUrl = host ? `${proto}://${host}` : undefined;
+
   const [actor, detail] = await Promise.all([
     getCurrentActor(),
     getDeviceDetail(id),
@@ -27,6 +35,8 @@ export default async function DeviceDetailPage({
 
   const { device, qrHistory, ticketHistory } = detail;
   const activeQr = qrHistory.find((q) => q.isActive) ?? null;
+  const activeQrScanUrl = activeQr ? buildScanUrl(activeQr.qrToken, baseUrl) : null;
+  const activeQrDataUrl = activeQrScanUrl ? await renderQrDataUrl(activeQrScanUrl) : null;
   const canManage = actor ? hasPermission(actor.role, "devices:manage") : false;
 
   return (
@@ -88,6 +98,50 @@ export default async function DeviceDetailPage({
             <dd className="mt-0.5 font-mono">{device.ipAddress ?? "Not specified"}</dd>
           </div>
         </dl>
+      </GlassPanel>
+
+      <GlassPanel title="Active QR Code">
+        {activeQr && activeQrDataUrl && activeQrScanUrl ? (
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+            <div className="w-48 shrink-0">
+              <QrStickerPreview
+                qr={{
+                  id: activeQr.id,
+                  assetId: device.assetId,
+                  deviceName: device.name,
+                  departmentName: device.departmentName,
+                  publicCode: activeQr.publicCode,
+                  scanUrl: activeQrScanUrl,
+                  dataUrl: activeQrDataUrl,
+                }}
+              />
+            </div>
+            <div className="min-w-0 space-y-2.5 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-base font-semibold text-[var(--text-primary)]">
+                  {activeQr.publicCode}
+                </span>
+                <Badge tone="success">Active</Badge>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Scan this QR code or click it to enlarge and verify the public complaint form.
+              </p>
+              <a
+                href={activeQrScanUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-primary)] hover:underline"
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                <span>Open QR Scan Page</span>
+              </a>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--text-secondary)]">
+            No active QR code yet. Use Generate QR above to issue one for this device.
+          </p>
+        )}
       </GlassPanel>
 
       <GlassPanel title={`QR Identifier History (${qrHistory.length})`}>
