@@ -302,13 +302,17 @@ export function PremotioMegaScene() {
       <style>{`.sdm-shine{animation:sdm-shine 5s ease-in-out infinite}@keyframes sdm-shine{0%,55%{transform:translateX(-150%) rotate(18deg)}100%{transform:translateX(650%) rotate(18deg)}}`}</style>
       <div className="sticky top-0 h-dvh overflow-hidden">
         <div ref={hero}>
-          <h1 className={`${HEAD} left-[3vw] top-[max(104px,16%)]`}>Every device<br />already tagged</h1>
+          <p className="absolute left-[3vw] top-[max(76px,11%)] text-[11px] font-bold uppercase tracking-[0.22em] text-black/55">
+            SDM IT Helpdesk · QR asset ticketing
+          </p>
+          <h1 className={`${HEAD} left-[3vw] top-[max(104px,16%)]`}>Every SDM device<br />already tagged</h1>
           <h2 className={`${HEAD} right-[3vw] top-[max(104px,16%)] text-right`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
         </div>
 
         <div ref={scan} className="invisible absolute bottom-[5%] left-[6vw] right-[6vw] md:bottom-auto md:left-[56%] md:top-[28%]">
           <h2 className="text-[clamp(40px,6vw,104px)] font-medium leading-[0.95] tracking-[-0.03em]">Start with<br />one scan</h2>
-          <p className="mt-6 max-w-sm font-medium">Every device wears its own QR label.<br />Scan it and the ticket already knows the asset.</p>
+          <p className="mt-6 max-w-sm font-medium">Every computer, printer and CCTV camera in the hospital and college wears its own QR label with a unique asset code.</p>
+          <p className="mt-3 max-w-sm text-sm font-semibold text-black/60">Doctors and staff scan, describe the fault, and track the ticket to closure — no phone calls, no staff account needed.</p>
         </div>
 
         <ul ref={list} className="invisible absolute bottom-[4%] left-[10vw] text-[clamp(24px,5vw,84px)] font-medium leading-[1.08] tracking-[-0.03em] md:bottom-auto md:left-[12vw] md:top-1/2 md:-mt-[3.8em]">
@@ -334,9 +338,9 @@ export function PremotioMegaScene() {
 
         <div ref={foot} className="pointer-events-none absolute inset-x-[3vw] bottom-5 z-10 flex flex-col items-center gap-4">
           <div className="grid w-full grid-cols-3 gap-4 text-center text-[clamp(11px,1.1vw,15px)] font-semibold">
-            <p>A QR label on every IT asset</p>
-            <p>Scan, describe the fault, send</p>
-            <p>Follow each ticket to the fix</p>
+            <p>For SDM hospital &amp; college departments</p>
+            <p>Scan the QR sticker on any system or printer</p>
+            <p>Track status, technician &amp; SLA to closure</p>
           </div>
           <Buttons />
         </div>
