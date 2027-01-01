@@ -730,3 +730,15 @@ html.lenis body {
 @media (prefers-reduced-motion: reduce) {
   .steps-scanline,.steps-pulse-ring,.steps-pop,.steps-rise,.steps-shimmer,.steps-blink,.steps-check,.steps-float,.steps-glow { animation: none !important; }
 }
+
+/* Mobile performance: backdrop blur + big blurred glows are the main
+   scroll-lag culprits on phones; swap for solid glass there. */
+@media (max-width: 767px) {
+  .glass-surface-elevated {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg-canvas-elevated);
+  }
+  .steps-glow { display: none !important; }
+  header { backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }
+}
