@@ -906,7 +906,7 @@ function StepVisual({ step }: { step: number }) {
   return (
     <div
       key={step}
-      className="relative mt-6 flex h-40 items-center justify-center overflow-hidden rounded-3xl border border-[var(--glass-border)]"
+      className="relative mt-4 flex h-28 items-center justify-center sm:mt-6 sm:h-40 overflow-hidden rounded-3xl border border-[var(--glass-border)]"
       style={{ background: `linear-gradient(140deg, ${color}26, transparent 62%)` }}
       aria-hidden="true"
     >
@@ -1027,16 +1027,16 @@ export function HowItWorksSteps() {
 
   return (
     <section ref={sectionRef} aria-label="How it works" className="premotio-stage relative h-[380vh]">
-      <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-5 py-20 sm:px-12">
+      <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-4 py-16 sm:px-12 sm:py-20">
         <div
           aria-hidden="true"
           className="steps-glow pointer-events-none absolute top-1/4 left-[8%] size-96 rounded-full opacity-50 blur-3xl transition-colors duration-700"
           style={{ background: `${color}2e` }}
         />
-        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 md:grid-cols-[52%_48%]">
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-5 md:grid-cols-[52%_48%] md:gap-10">
           <div
             ref={mockRef}
-            className="glass-surface-elevated relative order-2 overflow-hidden rounded-[28px] p-6 will-change-transform sm:p-9 md:order-1"
+            className="glass-surface-elevated relative order-2 overflow-hidden rounded-[24px] p-5 will-change-transform sm:rounded-[28px] sm:p-9 md:order-1"
             aria-hidden="true"
           >
             <div className="flex items-center justify-between gap-3">
@@ -1051,11 +1051,11 @@ export function HowItWorksSteps() {
 
             <StepVisual step={activeIdx} />
 
-            <div key={`lines-${activeIdx}`} className="mt-6 space-y-3">
+            <div key={`lines-${activeIdx}`} className="mt-4 space-y-2.5 sm:mt-6 sm:space-y-3">
               {active.lines.map((line, i) => (
                 <div
                   key={line}
-                  className="steps-rise flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-4 text-[15px] font-medium text-[var(--text-primary)]"
+                  className="steps-rise flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] sm:py-4 sm:text-[15px]"
                   style={{ animationDelay: `${i * 0.13}s`, opacity: 1 - i * 0.14 }}
                 >
                   <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
@@ -1063,7 +1063,7 @@ export function HowItWorksSteps() {
                 </div>
               ))}
             </div>
-            <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
+            <div className="mt-5 h-1.5 overflow-hidden sm:mt-7 rounded-full bg-[var(--glass-bg-subtle)]">
               <div
                 className="h-full rounded-full transition-[width,background-color] duration-500"
                 style={{ width: `${((activeIdx + 1) / STEPS.length) * 100}%`, background: color }}
@@ -1075,7 +1075,7 @@ export function HowItWorksSteps() {
             <div aria-hidden="true" className="absolute top-2 bottom-2 left-[17px] hidden w-[3px] overflow-hidden rounded-full bg-black/[0.07] md:block">
               <div ref={railRef} className="w-full rounded-full transition-[background-color] duration-500" style={{ height: "0%", background: color }} />
             </div>
-            <ol className="space-y-6 md:space-y-9">
+            <ol className="space-y-4 md:space-y-9">
               {STEPS.map((step, i) => (
                 <li
                   key={step.title}
@@ -1098,14 +1098,14 @@ export function HowItWorksSteps() {
                     >
                       {i < activeIdx ? <Check className="size-4" /> : String(i + 1).padStart(2, "0")}
                     </span>
-                    <span className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
+                    <span className="text-[22px] font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
                       {step.title}
                     </span>
                     {i === activeIdx && <ClipboardList className="steps-pop size-5 shrink-0" style={{ color }} aria-hidden="true" />}
                   </p>
                   <p
                     className={cn(
-                      "mt-2 pl-[3.25rem] text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base",
+                      "mt-1.5 pl-[3.25rem] text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-2 sm:text-base",
                       i === activeIdx ? "block" : "hidden md:block",
                     )}
                   >
