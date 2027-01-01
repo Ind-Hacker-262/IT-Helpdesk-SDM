@@ -53,6 +53,7 @@ export function UsersView({
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ManagedUserRow["role"]>("technician");
@@ -76,6 +77,7 @@ export function UsersView({
   function openCreate() {
     setEditing(null);
     setName("");
+    setUsername("");
     setPhoneNumber("");
     setEmail("");
     setRole("technician");
@@ -111,6 +113,7 @@ export function UsersView({
         })
       : await createOperatorUserAction({
           name,
+          username,
           phoneNumber,
           email,
           password,
@@ -367,14 +370,22 @@ export function UsersView({
           </div>
 
           {!editing ? (
-            <GlassInput
-              label="Initial Password"
-              type="password"
-              required
-              placeholder="Minimum 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <GlassInput
+                label="Username (Optional)"
+                placeholder="darshan"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+              <GlassInput
+                label="Initial Password"
+                type="password"
+                required
+                placeholder="Minimum 8 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
           ) : null}
 
           {formError ? (

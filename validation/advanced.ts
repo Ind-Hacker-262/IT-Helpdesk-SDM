@@ -41,6 +41,14 @@ export const escalateItemSchema = z.object({
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(120),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username must be at least 3 characters.")
+    .max(40, "Username must be at most 40 characters.")
+    .regex(/^[A-Za-z0-9_.-]+$/, "Use letters, numbers, underscores, dots, or hyphens.")
+    .optional()
+    .or(z.literal("")),
   phoneNumber: z
     .string()
     .trim()

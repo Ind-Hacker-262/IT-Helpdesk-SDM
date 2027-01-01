@@ -54,12 +54,16 @@ export async function createOperatorUser(actor: AuthenticatedActor, input: unkno
 
   const userId = crypto.randomUUID();
   const passwordHash = await hashPassword(data.password);
+  const rawUsername = data.username?.trim();
+  const normalizedUsername = rawUsername ? rawUsername.toLowerCase() : null;
 
   await db.transaction(async (tx) => {
     await tx.insert(schema.user).values({
       id: userId,
       email: data.email,
       name: data.name,
+      username: normalizedUsername,
+      displayUsername: rawUsername || null,
       phoneNumber: data.phoneNumber,
       emailVerified: true,
       role: data.role,

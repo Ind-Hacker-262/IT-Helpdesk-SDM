@@ -105,7 +105,9 @@ test.describe("Phase 2 Visual Foundation", () => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Operator Sign In" })).toBeVisible();
     await page.getByRole("button", { name: "Sign In" }).click();
-    await expect(page.getByText(/Enter both your email address and password\./i)).toBeVisible();
+    await expect(
+      page.getByText(/Enter both your username or email and password\./i),
+    ).toBeVisible();
 
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,

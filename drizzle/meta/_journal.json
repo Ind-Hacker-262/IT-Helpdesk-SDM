@@ -22,6 +22,13 @@
       "when": 1798738930165,
       "tag": "0002_silky_spacker_dave",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798777283254,
+      "tag": "0003_many_the_enforcers",
+      "breakpoints": true
     }
   ]
 }

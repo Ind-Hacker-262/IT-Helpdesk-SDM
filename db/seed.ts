@@ -31,20 +31,21 @@ const DEFAULT_DEPARTMENTS = [
   { code: "EXAM", name: "Examination", description: "Examination cell and printing" },
 ];
 
-async function ensureUser(
+async function ensureSuperAdmin(
+  usernameInput: string,
   email: string,
   name: string,
-  role: "super_admin" | "admin" | "technician",
   password: string,
   departmentId: string | null,
 ) {
   const db = getDb();
-  const existing = await db.query.user?.findFirst?.({
-    where: (u, { eq: eqOp }) => eqOp(u.email, email),
-  });
-  if (existing) return existing.id;
+  const normalizedUsername = usernameInput.trim().toLowerCase();
 
-  const [found] = await db.select().from(schema.user).where(eq(schema.user.email, email)).limit(1);
+  const [found] = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.username, normalizedUsername))
+    .limit(1);
   if (found) return found.id;
 
   const userId = crypto.randomUUID();
@@ -55,8 +56,10 @@ async function ensureUser(
       id: userId,
       email,
       name,
+      username: normalizedUsername,
+      displayUsername: usernameInput.trim(),
       emailVerified: true,
-      role,
+      role: "super_admin",
       departmentId,
       isActive: true,
     });
@@ -101,7 +104,6 @@ async function seed() {
     .where(eq(schema.departments.code, "IT"))
     .limit(1);
 
-  // Default 7-working-day SLA policy (Mon-Fri 09:00-17:00) if no org default exists
   const existingPolicies = await db.select().from(schema.slaPolicies).limit(1);
   if (existingPolicies.length === 0) {
     await db.insert(schema.slaPolicies).values({
@@ -118,31 +120,16 @@ async function seed() {
     });
   }
 
-  // Only create default demo users when non-production or explicitly requested via SEED_DEMO_USERS=true
-  const allowDemoUsers =
-    process.env.NODE_ENV !== "production" || process.env.SEED_DEMO_USERS === "true";
-
-  if (allowDemoUsers) {
-    const devPassword = process.env.SEED_DEFAULT_PASSWORD ?? "ChangeMe!2026";
-    await ensureUser(
-      process.env.SEED_SUPERADMIN_EMAIL ?? "superadmin@helpdesk.local",
-      "Super Administrator",
-      "super_admin",
-      devPassword,
-      itDept?.id ?? null,
-    );
-    await ensureUser(
-      "admin@helpdesk.local",
-      "IT Operations Admin",
-      "admin",
-      devPassword,
-      itDept?.id ?? null,
-    );
-    await ensureUser(
-      "tech@helpdesk.local",
-      "IT Support Technician",
-      "technician",
-      devPassword,
+  const adminPassword = process.env.SEED_SUPERADMIN_PASSWORD;
+  if (adminPassword) {
+    const adminUsername = process.env.SEED_SUPERADMIN_USERNAME ?? "Darshan";
+    const adminEmail =
+      process.env.SEED_SUPERADMIN_EMAIL ?? "darshan@sdm-helpdesk.local";
+    await ensureSuperAdmin(
+      adminUsername,
+      adminEmail,
+      adminUsername,
+      adminPassword,
       itDept?.id ?? null,
     );
   }

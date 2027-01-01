@@ -8,7 +8,7 @@ import { GlassInput } from "@/components/glass/glass-input";
 
 export function LoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
@@ -17,21 +17,20 @@ export function LoginForm() {
     event.preventDefault();
     setError(undefined);
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setError("Enter both your email address and password.");
+    const trimmed = identifier.trim();
+    if (!trimmed || !password) {
+      setError("Enter both your username or email and password.");
       return;
     }
 
     setPending(true);
     try {
-      const result = await signIn.email({
-        email: trimmedEmail,
-        password,
-      });
+      const result = trimmed.includes("@")
+        ? await signIn.email({ email: trimmed, password })
+        : await signIn.username({ username: trimmed, password });
 
       if (result.error) {
-        setError(result.error.message ?? "Invalid email or password.");
+        setError(result.error.message ?? "Invalid username or password.");
         setPending(false);
         return;
       }
@@ -47,14 +46,14 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <GlassInput
-        label="Email Address"
-        name="email"
-        type="email"
+        label="Username or Email"
+        name="identifier"
+        type="text"
         required
-        autoComplete="email"
-        placeholder="admin@institution.edu"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        autoComplete="username"
+        placeholder="Darshan or user@institution.edu"
+        value={identifier}
+        onChange={(e) => setIdentifier(e.target.value)}
       />
       <GlassInput
         label="Password"

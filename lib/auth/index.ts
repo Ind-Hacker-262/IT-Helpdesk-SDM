@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { username } from "better-auth/plugins";
 import { getDb, schema } from "@/db";
 
 let authInstance: ReturnType<typeof createAuth> | undefined;
@@ -12,6 +13,12 @@ function createAuth() {
     }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL,
+    plugins: [
+      username({
+        minUsernameLength: 3,
+        maxUsernameLength: 40,
+      }),
+    ],
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
