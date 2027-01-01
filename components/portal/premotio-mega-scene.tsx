@@ -16,7 +16,7 @@ const DEVICES = [
 ] as const;
 
 const COUNT = 18;
-const WORDS = ["Carousels", "Rings", "Grids", "Rolls", "Fields", "Reveals", "Trails"];
+const WORDS = ["Scan", "Fill", "Assign", "Repair", "Track", "Verify", "Close"];
 const HOLDS = [[0, 0.03], [0.19, 0.28], [0.35, 0.43], [0.5, 0.56], [0.62, 0.68], [0.74, 0.82], [0.9, 1]];
 
 type Pose = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; dim: number };
