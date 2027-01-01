@@ -45,7 +45,7 @@ function formation(scene: number, i: number, p: number, time: number, v: View): 
     const row = Math.floor(i / 6);
     return pose({
       x: ((col + 0.15 + rand(i, 1) * 0.7) / 6 - 0.5) * w + Math.sin(time * 0.5 + i) * 10,
-      y: ((row + 0.15 + rand(i, 2) * 0.7) / 3 - 0.5) * h + Math.cos(time * 0.6 + i * 2) * 12,
+      y: (0.1 + ((row + 0.15 + rand(i, 2) * 0.7) / 3) * 0.36) * h + Math.cos(time * 0.6 + i * 2) * 12,
       z: rand(i, 3) * 160 - 120,
       rx: (rand(i, 4) - 0.5) * 70 + Math.sin(time * 0.4 + i) * 6,
       ry: (rand(i, 5) - 0.5) * 90,
