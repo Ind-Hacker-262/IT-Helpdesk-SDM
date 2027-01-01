@@ -4,6 +4,7 @@ import type { AuthenticatedActor } from "@/lib/auth/session";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertPermission } from "@/permissions";
 import { recordAuditLog } from "@/services/audit";
+import { createQrInTx } from "@/services/qr";
 import { deviceCategorySchema, deviceSchema } from "@/validation/common";
 
 export async function listDeviceCategories() {
@@ -190,6 +191,8 @@ export async function createDevice(actor: AuthenticatedActor, input: unknown) {
 
     if (!created) throw new Error("Failed to insert device.");
 
+    await createQrInTx(tx, created.id, actor);
+
     await recordAuditLog(
       {
         actorUserId: actor.id,
@@ -203,6 +206,66 @@ export async function createDevice(actor: AuthenticatedActor, input: unknown) {
     );
 
     return created;
+  });
+}
+
+export async function updateDevice(
+  actor: AuthenticatedActor,
+  deviceId: string,
+  input: unknown,
+) {
+  assertPermission(actor.role, "devices:manage");
+  const data = deviceSchema.parse(input);
+  const db = getDb();
+
+  const [before] = await db
+    .select()
+    .from(schema.devices)
+    .where(eq(schema.devices.id, deviceId))
+    .limit(1);
+
+  if (!before) {
+    throw new NotFoundError("Device not found.");
+  }
+
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(schema.devices)
+      .set({
+        assetId: data.assetId,
+        name: data.name,
+        categoryId: data.categoryId,
+        departmentId: data.departmentId,
+        manufacturer: data.manufacturer || null,
+        model: data.model || null,
+        serialNumber: data.serialNumber || null,
+        building: data.building || null,
+        floor: data.floor || null,
+        room: data.room || null,
+        locationNote: data.locationNote || null,
+        ipAddress: data.ipAddress || null,
+        purchaseDate: data.purchaseDate || null,
+        warrantyInfo: data.warrantyInfo || null,
+        status: data.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.devices.id, deviceId))
+      .returning();
+
+    await recordAuditLog(
+      {
+        actorUserId: actor.id,
+        actorRole: actor.role,
+        action: "device.updated",
+        entityType: "device",
+        entityId: deviceId,
+        beforeData: before,
+        afterData: updated,
+      },
+      tx,
+    );
+
+    return updated;
   });
 }
 

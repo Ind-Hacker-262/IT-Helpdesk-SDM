@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ZodError } from "zod";
 import { RateLimitError, toActionError, ValidationError } from "@/lib/errors";
 import { assertRateLimit } from "@/lib/security/rate-limit";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/lib/security/tokens";
 import {
   departmentSchema,
+  deviceSchema,
   rejectAssignmentSchema,
   submitComplaintSchema,
   ticketTrackingLookupSchema,
@@ -113,5 +115,34 @@ describe("Validation schemas and safe error formatting", () => {
       departmentId: null,
     });
     expect(updated.role).toBe("super_admin");
+  });
+
+  it("accepts short device and department identifiers and surfaces first Zod error message", () => {
+    const dept = departmentSchema.parse({ code: "1", name: "OPD" });
+    expect(dept.code).toBe("1");
+
+    const device = deviceSchema.parse({
+      assetId: "1",
+      name: "PC",
+      categoryId: "11111111-1111-4111-8111-111111111111",
+      departmentId: "22222222-2222-4222-8222-222222222222",
+      building: "Hospital",
+    });
+    expect(device.assetId).toBe("1");
+    expect(device.name).toBe("PC");
+
+    const parsed = deviceSchema.safeParse({
+      assetId: "",
+      name: "PC",
+      categoryId: "11111111-1111-4111-8111-111111111111",
+      departmentId: "22222222-2222-4222-8222-222222222222",
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      const actionErr = toActionError(parsed.error as ZodError);
+      expect(actionErr.ok).toBe(false);
+      expect(actionErr.error?.message).toBe("Asset ID is required.");
+      expect(actionErr.error?.fieldErrors?.assetId).toContain("Asset ID is required.");
+    }
   });
 });

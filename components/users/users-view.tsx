@@ -51,6 +51,7 @@ export function UsersView({
   const [editing, setEditing] = useState<ManagedUserRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -84,6 +85,7 @@ export function UsersView({
     setDepartmentId(departments[0]?.id ?? "");
     setPassword("");
     setFormError(undefined);
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
@@ -96,12 +98,14 @@ export function UsersView({
     setDepartmentId(u.departmentId ?? "");
     setPassword("");
     setFormError(undefined);
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(undefined);
+    setFieldErrors({});
     setBusy(true);
 
     const res = editing
@@ -125,6 +129,7 @@ export function UsersView({
 
     if (!res.ok) {
       setFormError(res.error?.message ?? "Could not save user.");
+      setFieldErrors(res.error?.fieldErrors ?? {});
       return;
     }
 
@@ -322,6 +327,7 @@ export function UsersView({
               required
               placeholder="Dr. / Staff Name"
               value={name}
+              error={fieldErrors.name?.[0]}
               onChange={(e) => setName(e.target.value)}
             />
             <GlassInput
@@ -330,6 +336,7 @@ export function UsersView({
               required
               placeholder="+91 98765 43210"
               value={phoneNumber}
+              error={fieldErrors.phoneNumber?.[0]}
               onChange={(e) => setPhoneNumber(e.target.value)}
             />
           </div>
@@ -341,6 +348,7 @@ export function UsersView({
             disabled={Boolean(editing)}
             placeholder="user@institution.edu"
             value={email}
+            error={fieldErrors.email?.[0]}
             onChange={(e) => setEmail(e.target.value)}
           />
 
@@ -375,6 +383,7 @@ export function UsersView({
                 label="Username (Optional)"
                 placeholder="darshan"
                 value={username}
+                error={fieldErrors.username?.[0]}
                 onChange={(e) => setUsername(e.target.value)}
               />
               <GlassInput
@@ -383,6 +392,7 @@ export function UsersView({
                 required
                 placeholder="Minimum 8 characters"
                 value={password}
+                error={fieldErrors.password?.[0]}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>

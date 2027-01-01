@@ -40,7 +40,7 @@ export async function renderQrDataUrl(url: string): Promise<string> {
   });
 }
 
-async function createQrInTx(
+export async function createQrInTx(
   tx: Pick<Database, "insert" | "update">,
   deviceId: string,
   actor: AuthenticatedActor,

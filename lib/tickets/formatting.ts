@@ -19,6 +19,16 @@ export const statusDisplayMap: Record<TicketStatusValue, TicketStatus> = {
   reopened: "Reopened",
 };
 
+export const PROBLEM_CATEGORIES = [
+  "Hardware",
+  "Software / OS",
+  "Network / Internet",
+  "Printer / Peripheral",
+  "Power / Boot",
+  "Access / Biometric",
+  "Other",
+] as const;
+
 export const priorityDisplayMap: Record<DbPriority, PriorityLevel> = {
   low: "Low",
   medium: "Medium",

@@ -9,6 +9,7 @@ import { GlassButton } from "@/components/glass/glass-button";
 import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass-input";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
+import { PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
 
 interface ItemDraft {
   id: string;
@@ -16,16 +17,6 @@ interface ItemDraft {
   category: string;
   priority: "low" | "medium" | "high" | "critical";
 }
-
-const PROBLEM_CATEGORIES = [
-  "Hardware",
-  "Software / OS",
-  "Network / Internet",
-  "Printer / Peripheral",
-  "Power / Boot",
-  "Access / Biometric",
-  "Other",
-];
 
 export interface ComplaintSubmissionFormProps {
   departmentId: string;

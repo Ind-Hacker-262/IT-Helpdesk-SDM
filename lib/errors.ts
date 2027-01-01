@@ -84,11 +84,12 @@ export function toActionError(err: unknown): ActionResult<never> {
       const key = issue.path.join(".") || "_root";
       fieldErrors[key] = [...(fieldErrors[key] ?? []), issue.message];
     }
+    const firstMessage = err.issues[0]?.message ?? "Please review the highlighted fields.";
     return {
       ok: false,
       error: {
         code: "VALIDATION_ERROR",
-        message: "Please review the highlighted fields.",
+        message: firstMessage,
         fieldErrors,
       },
     };

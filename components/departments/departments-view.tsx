@@ -44,6 +44,7 @@ export function DepartmentsView({
   const [contactInfo, setContactInfo] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
 
   function openCreate() {
@@ -54,6 +55,7 @@ export function DepartmentsView({
     setContactInfo("");
     setDescription("");
     setError(undefined);
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
@@ -65,12 +67,14 @@ export function DepartmentsView({
     setContactInfo(row.contactInfo ?? "");
     setDescription(row.description ?? "");
     setError(undefined);
+    setFieldErrors({});
     setDialogOpen(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
+    setFieldErrors({});
     setPending(true);
 
     const payload = {
@@ -89,6 +93,7 @@ export function DepartmentsView({
 
     if (!res.ok) {
       setError(res.error?.message ?? "Could not save department.");
+      setFieldErrors(res.error?.fieldErrors ?? {});
       return;
     }
 
@@ -236,6 +241,7 @@ export function DepartmentsView({
               required
               placeholder="OPD"
               value={code}
+              error={fieldErrors.code?.[0]}
               onChange={(e) => setCode(e.target.value)}
             />
             <GlassInput
@@ -243,6 +249,7 @@ export function DepartmentsView({
               required
               placeholder="Outpatient Department"
               value={name}
+              error={fieldErrors.name?.[0]}
               onChange={(e) => setName(e.target.value)}
             />
           </div>

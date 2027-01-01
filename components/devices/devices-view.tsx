@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MonitorSmartphone, Plus, Tag } from "lucide-react";
+import { Edit3, MonitorSmartphone, Plus, QrCode, Tag } from "lucide-react";
 import { toast } from "sonner";
 import {
   createDeviceAction,
   createDeviceCategoryAction,
+  updateDeviceAction,
   updateDeviceStatusAction,
 } from "@/app/actions/devices";
 import { GlassButton } from "@/components/glass/glass-button";
@@ -23,11 +24,17 @@ export interface DeviceRow {
   assetId: string;
   name: string;
   status: "active" | "inactive" | "retired";
+  departmentId: string;
   departmentName: string;
+  categoryId: string;
   categoryName: string;
+  manufacturer: string | null;
+  model: string | null;
+  serialNumber: string | null;
   building: string | null;
   floor: string | null;
   room: string | null;
+  ipAddress: string | null;
 }
 
 export function DevicesView({
@@ -42,11 +49,16 @@ export function DevicesView({
   canManage: boolean;
 }) {
   const router = useRouter();
-  const [registerOpen, setRegisterOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<DeviceRow | null>(null);
   const [catOpen, setCatOpen] = useState(false);
   const [catName, setCatName] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   const [assetId, setAssetId] = useState("");
   const [name, setName] = useState("");
@@ -54,39 +66,96 @@ export function DevicesView({
   const [departmentId, setDepartmentId] = useState(departments[0]?.id ?? "");
   const [building, setBuilding] = useState("");
   const [room, setRoom] = useState("");
+  const [manufacturer, setManufacturer] = useState("");
+  const [model, setModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
   const [ipAddress, setIpAddress] = useState("");
 
-  async function handleRegister(event: FormEvent<HTMLFormElement>) {
+  const filteredDevices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return devices.filter((d) => {
+      const matchesStatus = statusFilter === "ALL" || d.status === statusFilter;
+      const matchesQuery =
+        !q ||
+        d.assetId.toLowerCase().includes(q) ||
+        d.name.toLowerCase().includes(q) ||
+        d.departmentName.toLowerCase().includes(q) ||
+        d.categoryName.toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [devices, search, statusFilter]);
+
+  function openRegister() {
+    setEditing(null);
+    setAssetId("");
+    setName("");
+    setCategoryId(categories[0]?.id ?? "");
+    setDepartmentId(departments[0]?.id ?? "");
+    setBuilding("");
+    setRoom("");
+    setManufacturer("");
+    setModel("");
+    setSerialNumber("");
+    setIpAddress("");
+    setError(undefined);
+    setFieldErrors({});
+    setFormOpen(true);
+  }
+
+  function openEdit(row: DeviceRow) {
+    setEditing(row);
+    setAssetId(row.assetId);
+    setName(row.name);
+    setCategoryId(row.categoryId);
+    setDepartmentId(row.departmentId);
+    setBuilding(row.building ?? "");
+    setRoom(row.room ?? "");
+    setManufacturer(row.manufacturer ?? "");
+    setModel(row.model ?? "");
+    setSerialNumber(row.serialNumber ?? "");
+    setIpAddress(row.ipAddress ?? "");
+    setError(undefined);
+    setFieldErrors({});
+    setFormOpen(true);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
+    setFieldErrors({});
     setPending(true);
-    const res = await createDeviceAction({
+
+    const payload = {
       assetId,
       name,
       categoryId,
       departmentId,
+      manufacturer,
+      model,
       building,
       room,
       serialNumber,
       ipAddress,
-      status: "active",
-    });
+      status: editing ? editing.status : ("active" as const),
+    };
+
+    const res = editing
+      ? await updateDeviceAction(editing.id, payload)
+      : await createDeviceAction(payload);
     setPending(false);
 
     if (!res.ok) {
-      setError(res.error?.message ?? "Could not register device.");
+      setError(res.error?.message ?? "Could not save device.");
+      setFieldErrors(res.error?.fieldErrors ?? {});
       return;
     }
 
-    setRegisterOpen(false);
-    setAssetId("");
-    setName("");
-    setBuilding("");
-    setRoom("");
-    setSerialNumber("");
-    setIpAddress("");
-    toast.success("Device registered.");
+    setFormOpen(false);
+    toast.success(
+      editing
+        ? "Device updated."
+        : "Device registered and QR identifier generated.",
+    );
     router.refresh();
   }
 
@@ -176,7 +245,18 @@ export function DevicesView({
       className: "text-right",
       cell: (r) =>
         canManage ? (
-          <div className="inline-flex gap-1.5">
+          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+            <Link
+              href={`/devices/${r.id}`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]"
+            >
+              <QrCode className="size-3.5" aria-hidden="true" />
+              <span>QR</span>
+            </Link>
+            <GlassButton size="sm" variant="ghost" onClick={() => openEdit(r)}>
+              <Edit3 className="size-3.5" aria-hidden="true" />
+              <span>Edit</span>
+            </GlassButton>
             {r.status !== "active" ? (
               <GlassButton
                 size="sm"
@@ -217,7 +297,7 @@ export function DevicesView({
               <Tag className="size-4" aria-hidden="true" />
               <span>Add Category</span>
             </GlassButton>
-            <GlassButton variant="primary" onClick={() => setRegisterOpen(true)}>
+            <GlassButton variant="primary" onClick={openRegister}>
               <Plus className="size-4" aria-hidden="true" />
               <span>Register Device</span>
             </GlassButton>
@@ -226,8 +306,29 @@ export function DevicesView({
       </div>
 
       <GlassPanel>
+        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <GlassInput
+              label="Search devices"
+              placeholder="Asset ID, device name, department, or category"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <GlassSelect
+            label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="ALL">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="retired">Retired</option>
+          </GlassSelect>
+        </div>
+
         <ResponsiveTable
-          data={devices}
+          data={filteredDevices}
           columns={columns}
           getRowKey={(r) => r.id}
           caption="Registered IT assets"
@@ -235,7 +336,7 @@ export function DevicesView({
             <GlassSurface variant="solid" className="p-8 text-center">
               <MonitorSmartphone className="mx-auto size-6 text-[var(--text-muted)]" aria-hidden="true" />
               <p className="mt-2 text-sm font-medium text-[var(--text-primary)]">
-                No devices registered
+                No matching devices
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Register IT equipment to generate QR asset stickers and accept device-linked complaints.
@@ -261,18 +362,31 @@ export function DevicesView({
                   {r.status}
                 </Badge>
               </div>
+              {canManage ? (
+                <div className="flex flex-wrap gap-2 border-t border-[var(--glass-border)] pt-2.5">
+                  <Link
+                    href={`/devices/${r.id}`}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--glass-border)] px-3 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    View &amp; QR
+                  </Link>
+                  <GlassButton size="sm" variant="ghost" onClick={() => openEdit(r)}>
+                    Edit
+                  </GlassButton>
+                </div>
+              ) : null}
             </div>
           )}
         />
       </GlassPanel>
 
       <GlassDialog
-        open={registerOpen}
-        onOpenChange={setRegisterOpen}
-        title="Register Device"
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        title={editing ? `Edit ${editing.assetId}` : "Register Device"}
         description="Only Asset ID, Device Name, Category, and Department are required initially."
       >
-        <form onSubmit={handleRegister} noValidate className="space-y-3.5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <GlassInput
               label="Asset ID"
@@ -280,6 +394,7 @@ export function DevicesView({
               placeholder="AST-OPD-001"
               value={assetId}
               onChange={(e) => setAssetId(e.target.value)}
+              error={fieldErrors.assetId?.[0]}
             />
             <GlassInput
               label="Device Name"
@@ -287,6 +402,7 @@ export function DevicesView({
               placeholder="Reception Workstation 1"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name?.[0]}
             />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -295,7 +411,11 @@ export function DevicesView({
               required
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
+              error={fieldErrors.categoryId?.[0]}
             >
+              {categories.length === 0 ? (
+                <option value="">No categories available</option>
+              ) : null}
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -307,7 +427,11 @@ export function DevicesView({
               required
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
+              error={fieldErrors.departmentId?.[0]}
             >
+              {departments.length === 0 ? (
+                <option value="">No active departments</option>
+              ) : null}
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -329,6 +453,18 @@ export function DevicesView({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <GlassInput
+              label="Manufacturer (Optional)"
+              value={manufacturer}
+              onChange={(e) => setManufacturer(e.target.value)}
+            />
+            <GlassInput
+              label="Model (Optional)"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <GlassInput
               label="Serial Number (Optional)"
               value={serialNumber}
               onChange={(e) => setSerialNumber(e.target.value)}
@@ -340,16 +476,19 @@ export function DevicesView({
             />
           </div>
           {error ? (
-            <p role="alert" className="text-xs font-medium text-[var(--status-danger-text)]">
+            <p
+              role="alert"
+              className="rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--status-danger-text)]"
+            >
               {error}
             </p>
           ) : null}
           <div className="flex justify-end gap-2 pt-2">
-            <GlassButton variant="ghost" onClick={() => setRegisterOpen(false)}>
+            <GlassButton variant="ghost" onClick={() => setFormOpen(false)}>
               Cancel
             </GlassButton>
             <GlassButton type="submit" variant="primary" loading={pending}>
-              Save Device
+              {editing ? "Save Changes" : "Save Device"}
             </GlassButton>
           </div>
         </form>

@@ -9,7 +9,7 @@ export const departmentSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(2, "Department code must be at least 2 characters.")
+    .min(1, "Department code is required.")
     .max(20, "Department code must be at most 20 characters.")
     .regex(/^[A-Za-z0-9_-]+$/, "Use only letters, numbers, hyphens, or underscores.")
     .transform((v) => v.toUpperCase()),
@@ -36,10 +36,10 @@ export const deviceSchema = z.object({
   assetId: z
     .string()
     .trim()
-    .min(2, "Asset ID is required.")
+    .min(1, "Asset ID is required.")
     .max(60)
     .transform((v) => v.toUpperCase()),
-  name: z.string().trim().min(2, "Device name is required.").max(140),
+  name: z.string().trim().min(1, "Device name is required.").max(140),
   categoryId: z.string().uuid("Select a valid device category."),
   departmentId: z.string().uuid("Select a valid department."),
   manufacturer: z.string().trim().max(100).optional().or(z.literal("")),

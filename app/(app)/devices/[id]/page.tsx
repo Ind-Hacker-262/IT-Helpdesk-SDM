@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { DeviceDetailActions } from "@/components/devices/device-detail-actions";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { Badge, TicketStatusBadge } from "@/components/ui/badge";
+import { getCurrentActor } from "@/lib/auth/session";
 import { statusDisplayMap } from "@/lib/tickets/formatting";
+import { hasPermission } from "@/permissions";
 import { getDeviceDetail } from "@/services/devices";
 
 export const dynamic = "force-dynamic";
@@ -14,12 +17,17 @@ export default async function DeviceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const detail = await getDeviceDetail(id);
+  const [actor, detail] = await Promise.all([
+    getCurrentActor(),
+    getDeviceDetail(id),
+  ]);
   if (!detail) {
     notFound();
   }
 
   const { device, qrHistory, ticketHistory } = detail;
+  const activeQr = qrHistory.find((q) => q.isActive) ?? null;
+  const canManage = actor ? hasPermission(actor.role, "devices:manage") : false;
 
   return (
     <div className="space-y-6">
@@ -32,11 +40,19 @@ export default async function DeviceDetailPage({
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Back to Devices</span>
           </Link>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-            {device.name} <span className="font-mono text-base text-[var(--text-muted)]">({device.assetId})</span>
-          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+              {device.name} <span className="font-mono text-base text-[var(--text-muted)]">({device.assetId})</span>
+            </h1>
+            <Badge tone={device.status === "active" ? "success" : "warning"}>{device.status}</Badge>
+          </div>
         </div>
-        <Badge tone={device.status === "active" ? "success" : "warning"}>{device.status}</Badge>
+        <DeviceDetailActions
+          deviceId={device.id}
+          currentStatus={device.status}
+          activeQrId={activeQr?.id ?? null}
+          canManage={canManage}
+        />
       </div>
 
       <GlassPanel title="Asset Metadata">

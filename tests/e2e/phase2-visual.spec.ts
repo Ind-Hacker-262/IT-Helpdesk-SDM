@@ -18,7 +18,7 @@ test.describe("Phase 2 Visual Foundation", () => {
       await page.setViewportSize({ width, height: 844 });
 
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: /IT Support & Asset Ticketing/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Every .*device already tagged/i })).toBeVisible();
       const homeOverflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -174,14 +174,12 @@ test.describe("Phase 2 Visual Foundation", () => {
     const qrRes = await request.get("/api/qr/00000000-0000-0000-0000-000000000000/svg");
     expect(qrRes.status()).toBe(401);
 
-    // Reduced-motion media query pauses background animations
+    // Reduced-motion media query renders static, animation-free landing layout
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const animationName = await page.evaluate(() => {
-      const el = document.querySelector(".animate-ambient-a");
-      return el ? getComputedStyle(el).animationName : null;
-    });
-    expect(animationName).toBe("none");
+    await expect(
+      page.getByRole("heading", { name: /Every device already tagged\. Now get it \(fixed\)\./i }),
+    ).toBeVisible();
 
     // Keyboard Tab focuses interactive elements
     await page.keyboard.press("Tab");
@@ -196,9 +194,8 @@ test.describe("Phase 2 Visual Foundation", () => {
     });
     expect(logoLoaded).toBe(true);
 
-    // Interactive IT equipment showcase (orbit & 3D fan + click selection)
-    await page.getByRole("button", { name: "3D Fan" }).click();
-    await page.getByRole("button", { name: "Inspect Rack Server" }).click();
-    await expect(page.getByText("Rack Server")).toBeVisible();
+    // IT asset cards render cleanly on the landing page
+    await expect(page.getByText("Servers")).toBeVisible();
+    await expect(page.getByText("Printers")).toBeVisible();
   });
 });

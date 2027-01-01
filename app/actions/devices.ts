@@ -6,6 +6,7 @@ import { toActionError, type ActionResult } from "@/lib/errors";
 import {
   createDevice,
   createDeviceCategory,
+  updateDevice,
   updateDeviceStatus,
 } from "@/services/devices";
 import {
@@ -36,6 +37,22 @@ export async function createDeviceAction(
     revalidatePath("/devices");
     revalidatePath("/qr-management");
     return { ok: true, data: { id: created.id } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updateDeviceAction(
+  deviceId: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    const actor = await requireActor();
+    await updateDevice(actor, deviceId, input);
+    revalidatePath("/devices");
+    revalidatePath(`/devices/${deviceId}`);
+    revalidatePath("/qr-management");
+    return { ok: true, data: { id: deviceId } };
   } catch (err) {
     return toActionError(err);
   }

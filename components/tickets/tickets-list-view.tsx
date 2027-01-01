@@ -1,14 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Eye, Inbox } from "lucide-react";
-import { GlassInput, GlassSelect } from "@/components/glass/glass-input";
+import { useRouter } from "next/navigation";
+import { Eye, Inbox, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { submitPublicTicketAction } from "@/app/actions/tickets";
+import { GlassButton } from "@/components/glass/glass-button";
+import { GlassDialog } from "@/components/glass/glass-dialog";
+import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass-input";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { TicketStatusBadge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/table";
-import { statusDisplayMap } from "@/lib/tickets/formatting";
+import { PROBLEM_CATEGORIES, statusDisplayMap } from "@/lib/tickets/formatting";
 import type { TicketStatusValue } from "@/permissions";
 
 export interface TicketListRow {
@@ -24,9 +29,84 @@ export interface TicketListRow {
   createdAt: string;
 }
 
-export function TicketsListView({ tickets }: { tickets: TicketListRow[] }) {
+interface DraftComplaintItem {
+  description: string;
+  category: string;
+  priority: "low" | "medium" | "high" | "critical";
+}
+
+export function TicketsListView({
+  tickets,
+  departments = [],
+  devices = [],
+  canCreate = false,
+}: {
+  tickets: TicketListRow[];
+  departments?: Array<{ id: string; name: string }>;
+  devices?: Array<{ id: string; assetId: string; name: string; departmentId: string }>;
+  canCreate?: boolean;
+}) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [reporterName, setReporterName] = useState("");
+  const [reporterContact, setReporterContact] = useState("");
+  const [departmentId, setDepartmentId] = useState(departments[0]?.id ?? "");
+  const [deviceId, setDeviceId] = useState("");
+  const [items, setItems] = useState<DraftComplaintItem[]>([
+    { description: "", category: PROBLEM_CATEGORIES[0], priority: "medium" },
+  ]);
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+
+  const departmentDevices = useMemo(
+    () => devices.filter((d) => !departmentId || d.departmentId === departmentId),
+    [devices, departmentId],
+  );
+
+  function openCreateDialog() {
+    setReporterName("");
+    setReporterContact("");
+    setDepartmentId(departments[0]?.id ?? "");
+    setDeviceId("");
+    setItems([{ description: "", category: PROBLEM_CATEGORIES[0], priority: "medium" }]);
+    setFormError(undefined);
+    setFieldErrors({});
+    setCreateOpen(true);
+  }
+
+  function updateDraftItem(index: number, patch: Partial<DraftComplaintItem>) {
+    setItems((prev) => prev.map((it, idx) => (idx === index ? { ...it, ...patch } : it)));
+  }
+
+  async function handleCreateSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(undefined);
+    setFieldErrors({});
+    setBusy(true);
+
+    const res = await submitPublicTicketAction({
+      reporterName,
+      reporterContact,
+      departmentId,
+      deviceId: deviceId || null,
+      items,
+    });
+    setBusy(false);
+
+    if (!res.ok || !res.data) {
+      setFormError(res.error?.message ?? "Could not create ticket.");
+      setFieldErrors(res.error?.fieldErrors ?? {});
+      return;
+    }
+
+    setCreateOpen(false);
+    toast.success(`Ticket ${res.data.ticketNumber} created.`);
+    router.refresh();
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -105,13 +185,21 @@ export function TicketsListView({ tickets }: { tickets: TicketListRow[] }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
-          Tickets
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Manage main tickets and per-item technician assignments.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
+            Tickets
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Manage main tickets and per-item technician assignments.
+          </p>
+        </div>
+        {canCreate && departments.length > 0 ? (
+          <GlassButton variant="primary" onClick={openCreateDialog}>
+            <Plus className="size-4" aria-hidden="true" />
+            <span>Create Ticket</span>
+          </GlassButton>
+        ) : null}
       </div>
 
       <GlassPanel>
@@ -191,6 +279,161 @@ export function TicketsListView({ tickets }: { tickets: TicketListRow[] }) {
           )}
         />
       </GlassPanel>
+
+      <GlassDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        title="Create Ticket"
+        description="Log a staff or department IT complaint directly into the helpdesk queue."
+      >
+        <form onSubmit={handleCreateSubmit} noValidate className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <GlassInput
+              label="Reporter Name"
+              required
+              placeholder="Dr. Meera Rao"
+              value={reporterName}
+              error={fieldErrors.reporterName?.[0]}
+              onChange={(e) => setReporterName(e.target.value)}
+            />
+            <GlassInput
+              label="Contact (Phone / Ext / Email)"
+              required
+              placeholder="Ext 4021 / +91 98..."
+              value={reporterContact}
+              error={fieldErrors.reporterContact?.[0]}
+              onChange={(e) => setReporterContact(e.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <GlassSelect
+              label="Department"
+              required
+              value={departmentId}
+              error={fieldErrors.departmentId?.[0]}
+              onChange={(e) => {
+                setDepartmentId(e.target.value);
+                setDeviceId("");
+              }}
+            >
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </GlassSelect>
+            <GlassSelect
+              label="Device (Optional)"
+              value={deviceId}
+              onChange={(e) => setDeviceId(e.target.value)}
+            >
+              <option value="">General Department Issue (No specific device)</option>
+              {departmentDevices.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.assetId} — {d.name}
+                </option>
+              ))}
+            </GlassSelect>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Complaint Items ({items.length})
+              </p>
+              <GlassButton
+                size="sm"
+                onClick={() =>
+                  setItems((prev) => [
+                    ...prev,
+                    { description: "", category: PROBLEM_CATEGORIES[0], priority: "medium" },
+                  ])
+                }
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                <span>Add Item</span>
+              </GlassButton>
+            </div>
+
+            {items.map((item, idx) => (
+              <div
+                key={idx}
+                className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    Item {idx + 1}
+                  </span>
+                  {items.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
+                      className="inline-flex min-h-7 items-center gap-1 rounded px-2 text-xs text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]"
+                    >
+                      <Trash2 className="size-3" aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  ) : null}
+                </div>
+                <GlassTextarea
+                  label="Problem Description"
+                  required
+                  rows={2}
+                  placeholder="Describe the hardware, software, or network issue"
+                  value={item.description}
+                  onChange={(e) => updateDraftItem(idx, { description: e.target.value })}
+                />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <GlassSelect
+                    label="Category"
+                    value={item.category}
+                    onChange={(e) => updateDraftItem(idx, { category: e.target.value })}
+                  >
+                    {PROBLEM_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </GlassSelect>
+                  <GlassSelect
+                    label="Priority"
+                    value={item.priority}
+                    onChange={(e) =>
+                      updateDraftItem(idx, {
+                        priority: e.target.value as DraftComplaintItem["priority"],
+                      })
+                    }
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="critical">Critical</option>
+                  </GlassSelect>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--status-danger-text)]"
+            >
+              {formError}
+            </p>
+          ) : null}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <GlassButton variant="ghost" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </GlassButton>
+            <GlassButton type="submit" variant="primary" loading={busy}>
+              Create Ticket
+            </GlassButton>
+          </div>
+        </form>
+      </GlassDialog>
     </div>
   );
 }
