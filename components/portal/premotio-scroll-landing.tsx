@@ -258,7 +258,7 @@ function DevicePoster({
     </>
   );
   const className = cn(
-    "relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-[18px] border border-white/50 p-3.5 text-left shadow-[0_24px_50px_rgba(15,23,42,.22),inset_0_1px_0_rgba(255,255,255,.55)] sm:p-4",
+    "relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-[18px] border border-white/50 p-3.5 text-left shadow-[0_12px_26px_rgba(15,23,42,.12),inset_0_1px_0_rgba(255,255,255,.55)] sm:p-4",
     selected && "ring-[3px] ring-white ring-offset-2 ring-offset-transparent",
   );
   const style = { background: device.gradient };
@@ -1200,13 +1200,13 @@ function megaState(
       // Fanned stack, centre
       const off = i - (MEGA_COUNT - 1) / 2;
       return {
-        x: 0.03 + off * 0.008,
-        y: off * 0.004,
-        z: i * 7,
+        x: 0.17 + off * 0.0045,
+        y: off * 0.002,
+        z: i * 3,
         rx: 0,
-        ry: off * -1.6,
-        rz: off * 1.9,
-        s: 1.28,
+        ry: off * -0.55,
+        rz: -6 + off * 0.85,
+        s: 1.22,
         o: 1,
       };
     }
@@ -1284,7 +1284,7 @@ export function PremotioMegaScene() {
         gridTextRef.current.style.transform = `translate3d(${(1 - inOut) * 60}px,0,0)`;
       }
       if (wordsRef.current) {
-        const show = clamp01((progress - 0.49) / 0.05) * (1 - clamp01((progress - 0.9) / 0.05));
+        const show = clamp01((progress - 0.49) / 0.05) * (1 - clamp01((progress - 0.845) / 0.045));
         wordsRef.current.style.opacity = String(show);
       }
       const activeWord =
@@ -1303,9 +1303,9 @@ export function PremotioMegaScene() {
         if (arrow) arrow.style.opacity = i === activeWord ? "1" : "0";
       });
       if (stackTextRef.current) {
-        const p = clamp01((progress - 0.88) / 0.12);
+        const p = clamp01((progress - 0.885) / 0.115);
         stackTextRef.current.style.opacity = String(clamp01(p * 3));
-        stackTextRef.current.style.transform = `translate3d(${lerp(34, -38, p)}vw,0,0)`;
+        stackTextRef.current.style.transform = `translate3d(${lerp(26, -36, p)}vw,0,0)`;
       }
     },
     reduced,
@@ -1371,7 +1371,7 @@ export function PremotioMegaScene() {
               style={{
                 width: "clamp(104px, 13.5vw, 186px)",
                 boxShadow:
-                  "-4px 0 14px rgba(255,45,120,.18), 4px 0 14px rgba(0,190,255,.18), 0 24px 48px rgba(15,23,42,.20)",
+                  "-3px 0 10px rgba(255,45,120,.12), 3px 0 10px rgba(0,190,255,.12)",
               }}
             >
               <DevicePoster device={device} index={i % DEVICES.length} simple />

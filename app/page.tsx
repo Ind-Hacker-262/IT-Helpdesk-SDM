@@ -23,8 +23,8 @@ export default function HomePage() {
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
       <SmoothScroll />
-      <div className="fixed inset-x-0 top-3 z-40 px-3 sm:top-4 sm:px-4">
-        <header className="glass-surface-elevated flex h-14 w-full items-center justify-between gap-2 rounded-full px-4 sm:h-[4.5rem] sm:px-6">
+      <div className="fixed inset-x-0 top-0 z-50">
+        <header className="flex h-14 w-full items-center justify-between gap-2 border-b border-black/[0.06] bg-[var(--premotio-bg)]/80 px-5 backdrop-blur-xl sm:px-10">
           <Link href="/" className="flex min-w-0 items-center gap-2">
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-xs">
               <QrCode className="size-4" aria-hidden="true" />
