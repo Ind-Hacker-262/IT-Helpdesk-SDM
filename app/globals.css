@@ -663,3 +663,47 @@ html.lenis body {
     animation: none !important;
   }
 }
+
+/* Travelling shine line across device poster cards */
+@keyframes premotio-shine {
+  0% {
+    transform: translate3d(-190%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(430%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(430%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+.premotio-shine {
+  animation: premotio-shine 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+/* 3D device icon: perspective tilt + gentle float */
+@keyframes premotio-icon-float {
+  0%,
+  100% {
+    transform: rotateX(7deg) rotateY(-11deg) translate3d(0, 0, 26px);
+  }
+  50% {
+    transform: rotateX(4deg) rotateY(-7deg) translate3d(0, -7px, 34px);
+  }
+}
+.premotio-icon-3d {
+  transform-style: preserve-3d;
+  animation: premotio-icon-float 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .premotio-shine,
+  .premotio-icon-3d {
+    animation: none !important;
+  }
+}

@@ -181,8 +181,13 @@ function DevicePoster({
 }) {
   const inner = (
     <>
-      {/* glass shine + specular edge */}
+      {/* glass shine + specular edge + travelling shine line */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,.38)_0%,rgba(255,255,255,.08)_38%,transparent_60%)]" />
+      <span
+        aria-hidden="true"
+        className="premotio-shine pointer-events-none absolute -inset-y-6 left-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)] blur-[2px]"
+        style={{ animationDelay: `${index * 0.45}s` }}
+      />
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-0 h-px bg-white/80" />
       <span className="relative flex items-center justify-between text-[10px] font-bold tracking-[0.16em] text-white/85 uppercase">
         <span>{String(index + 1).padStart(2, "0")}</span>
@@ -190,8 +195,19 @@ function DevicePoster({
           QR asset
         </span>
       </span>
-      <span className="relative flex flex-1 items-center justify-center px-1 py-2">
-        <DeviceArt id={device.id} />
+      {/* 3D icon: extruded depth layers, tilted in perspective, floating */}
+      <span className="relative flex flex-1 items-center justify-center px-1 py-2 [perspective:700px]">
+        <span className="premotio-icon-3d relative block h-full w-full">
+          <span aria-hidden="true" className="absolute inset-0 translate-x-[7px] translate-y-[8px] opacity-30 blur-[1.5px] brightness-0">
+            <DeviceArt id={device.id} />
+          </span>
+          <span aria-hidden="true" className="absolute inset-0 translate-x-[3.5px] translate-y-[4px] opacity-45">
+            <DeviceArt id={device.id} />
+          </span>
+          <span className="absolute inset-0">
+            <DeviceArt id={device.id} />
+          </span>
+        </span>
       </span>
       <span className="relative block">
         <span className="block text-[clamp(1rem,1.6vw,1.35rem)] leading-tight font-semibold tracking-tight text-white">
@@ -236,21 +252,39 @@ function DevicePoster({
 const CYCLE_WORD = "fixed";
 
 function CyclingWord({ reduced }: { reduced: boolean }) {
-  const [offset, setOffset] = useState(0);
+  const [word, setWord] = useState(CYCLE_WORD);
   useEffect(() => {
     if (reduced) return;
-    const id = window.setInterval(
-      () => setOffset((o) => (o + 1) % CYCLE_WORD.length),
-      1250,
-    );
-    return () => window.clearInterval(id);
+    let alive = true;
+    let timer = 0;
+    const shuffleFrames = ["xfdie", "xedfi", "dfixe", "fixde", "fxied"];
+    const cycle = () => {
+      // Hold the readable word most of the time...
+      timer = window.setTimeout(() => {
+        if (!alive) return;
+        let frame = 0;
+        const glitch = () => {
+          if (!alive) return;
+          if (frame < shuffleFrames.length) {
+            setWord(shuffleFrames[frame]!);
+            frame += 1;
+            timer = window.setTimeout(glitch, 65);
+          } else {
+            // ...then settle straight back to the readable word.
+            setWord(CYCLE_WORD);
+            cycle();
+          }
+        };
+        glitch();
+      }, 2400);
+    };
+    cycle();
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
   }, [reduced]);
-  const word = CYCLE_WORD.slice(offset) + CYCLE_WORD.slice(0, offset);
-  return (
-    <span className="whitespace-nowrap">
-      (<span className="inline-block min-w-[5ch] text-center">{word}</span>)
-    </span>
-  );
+  return <span className="whitespace-nowrap">({word})</span>;
 }
 
 function MaskLine({
@@ -300,12 +334,12 @@ export function PremotioHero() {
     >
       <div className="sticky top-0 flex h-dvh flex-col justify-center overflow-hidden px-5 sm:px-10">
         <div ref={innerRef} className="w-full will-change-transform">
-          <h1 className="text-[clamp(3rem,9.2vw,9.5rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
+          <h1 className="text-[clamp(2.7rem,7.7vw,8rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
             <MaskLine delay="0.05s">Every device.</MaskLine>
-            <MaskLine delay="0.18s" className="pl-[14vw] sm:pl-[18%]">
+            <MaskLine delay="0.18s" className="pl-[12vw] sm:pl-[16%]">
               One scan.
             </MaskLine>
-            <MaskLine delay="0.31s" className="pl-[28vw] sm:pl-[36%]">
+            <MaskLine delay="0.31s" className="pl-[22vw] sm:pl-[30%]">
               Problem <CyclingWord reduced={reduced} />
             </MaskLine>
           </h1>
@@ -412,6 +446,7 @@ export function DeviceMorphShowcase() {
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wordRefs = useRef<(HTMLLIElement | null)[]>([]);
   const tickRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const holeRef = useRef<HTMLDivElement | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const activeRef = useRef(0);
   const [selected, setSelected] = useState<Device>(DEVICES[0]!);
@@ -425,24 +460,52 @@ export function DeviceMorphShowcase() {
     (progress) => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const scaled = progress * (FORMATIONS.length - 1);
+      // Cards first EMERGE FROM THE HOLE, then morph between formations.
+      const emergeRaw = clamp01(progress / 0.13);
+      const emerge = 1 - Math.pow(1 - emergeRaw, 3);
+      const formationProgress = clamp01((progress - 0.13) / 0.87);
+      const scaled = formationProgress * (FORMATIONS.length - 1);
       const fromIdx = Math.min(FORMATIONS.length - 2, Math.floor(scaled));
       const frac = smooth(clamp01(scaled - fromIdx));
-      const centreX = vw >= 900 ? vw * 0.07 : 0;
-      const xFactor = vw >= 900 ? 0.9 : 1;
+      const centreX = vw >= 900 ? vw * 0.04 : 0;
+      const xFactor = vw >= 900 ? 0.94 : 1;
+      // Glitch/blur peaks mid-transition between formations.
+      const glitch = Math.sin(frac * Math.PI) * (emergeRaw >= 1 ? 1 : 0);
+      if (holeRef.current) {
+        const holeScale = 0.55 + emerge * 0.75 + glitch * 0.18;
+        holeRef.current.style.transform = `translate(-50%,-50%) translate3d(${centreX}px,0,0) scale(${holeScale})`;
+        holeRef.current.style.opacity = String(0.25 + (1 - emerge) * 0.75);
+      }
 
       DEVICES.forEach((device, i) => {
         const el = cardRefs.current[i];
         if (!el) return;
         const a = FORMATIONS[fromIdx]!.slots[i]!;
         const b = FORMATIONS[fromIdx + 1]!.slots[i]!;
-        const x = centreX + lerp(a[0], b[0], frac) * vw * xFactor;
-        const y = lerp(a[1], b[1], frac) * vh;
+        const slotX = lerp(a[0], b[0], frac);
+        const slotY = lerp(a[1], b[1], frac);
+        // Staggered emergence: each card leaves the hole a beat after the last.
+        const cardEmerge = clamp01(emerge * 1.35 - i * 0.045);
+        const ease = 1 - Math.pow(1 - cardEmerge, 3);
+        const x = centreX + slotX * vw * xFactor * ease;
+        const y = slotY * vh * ease;
         const scale =
           lerp(a[2], b[2], frac) *
+          (0.08 + ease * 0.92) *
+          (1 - glitch * 0.1) *
           (selectedRef.current === device.id ? 1.06 : 1);
-        const rotate = lerp(a[3], b[3], frac);
-        el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,0) rotate(${rotate}deg) scale(${scale})`;
+        const rotate = lerp(a[3], b[3], frac) + (1 - ease) * 26;
+        // 3D tilt from position in the formation + glitch jitter mid-morph.
+        const rotateY = slotX * -34;
+        const rotateX = slotY * 20;
+        const jitter = glitch > 0.55 ? Math.sin(progress * 900 + i * 7) * glitch * 3 : 0;
+        el.style.transform = `translate(-50%,-50%) translate3d(${x + jitter}px,${y}px,0) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotate(${rotate}deg) scale(${scale})`;
+        el.style.opacity = String(clamp01(cardEmerge * 1.6));
+        const blur = (1 - ease) * 14 + glitch * 5;
+        el.style.filter =
+          blur > 0.15
+            ? `blur(${blur.toFixed(2)}px) drop-shadow(${-glitch * 5}px 0 rgba(255,45,120,.4)) drop-shadow(${glitch * 5}px 0 rgba(0,210,255,.4))`
+            : "";
         el.style.zIndex = selectedRef.current === device.id ? "25" : String(10 + i);
       });
 
@@ -501,7 +564,20 @@ export function DeviceMorphShowcase() {
       aria-label="Supported IT devices — scroll to morph the formation"
       className="premotio-stage relative h-[620vh]"
     >
-      <div className="sticky top-0 h-dvh overflow-hidden">
+      <div className="sticky top-0 h-dvh overflow-hidden [perspective:1500px]">
+        {/* the hole the cards come out of */}
+        <div
+          ref={holeRef}
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 z-[5] size-[min(46vmin,420px)] rounded-full will-change-transform"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(2,6,16,.92) 0%, rgba(10,18,34,.78) 34%, rgba(80,110,160,.35) 58%, rgba(255,255,255,.5) 72%, transparent 74%)",
+            boxShadow:
+              "inset 0 0 60px rgba(0,0,0,.75), inset 0 2px 18px rgba(255,255,255,.55), 0 30px 70px rgba(15,23,42,.28)",
+            transform: "translate(-50%,-50%) scale(.55)",
+          }}
+        />
         {/* tick ruler at the screen edge */}
         <div aria-hidden="true" className="absolute top-1/2 right-4 z-40 flex -translate-y-1/2 flex-col items-end gap-2.5">
           {FORMATIONS.map((f, i) => (
@@ -524,7 +600,7 @@ export function DeviceMorphShowcase() {
               cardRefs.current[i] = el;
             }}
             className="absolute top-1/2 left-1/2 will-change-transform"
-            style={{ width: "clamp(112px, 16.5vw, 222px)" }}
+            style={{ width: "clamp(108px, 15vw, 208px)" }}
           >
             <DevicePoster
               device={device}
@@ -536,7 +612,7 @@ export function DeviceMorphShowcase() {
         ))}
 
         {/* huge word list over the stage, left */}
-        <div className="pointer-events-none absolute top-1/2 left-5 z-30 -translate-y-1/2 sm:left-10">
+        <div className="pointer-events-none absolute top-1/2 left-6 z-30 -translate-y-1/2 sm:left-12">
           <ul aria-hidden="true">
             {FORMATIONS.map((f, i) => (
               <li
@@ -544,7 +620,7 @@ export function DeviceMorphShowcase() {
                 ref={(el) => {
                   wordRefs.current[i] = el;
                 }}
-                className="flex items-baseline gap-3 text-[clamp(2.5rem,6vw,5.4rem)] leading-[1.06] font-medium tracking-[-0.03em] whitespace-nowrap text-[var(--text-primary)] will-change-transform [text-shadow:0_1px_24px_var(--premotio-bg)]"
+                className="flex items-baseline gap-3 text-[clamp(2.2rem,5.1vw,4.7rem)] leading-[1.06] font-medium tracking-[-0.03em] whitespace-nowrap text-[var(--text-primary)] will-change-transform [text-shadow:0_1px_24px_var(--premotio-bg)]"
                 style={{ opacity: i === 0 ? 1 : 0.12 }}
               >
                 <span className="text-[0.5em] transition-opacity duration-200" style={{ opacity: i === 0 ? 1 : 0 }}>
@@ -560,7 +636,7 @@ export function DeviceMorphShowcase() {
         </div>
 
         {/* selected device — plain text, no box */}
-        <p className="absolute bottom-7 left-5 z-30 text-sm sm:left-10 sm:text-base">
+        <p className="absolute bottom-7 left-6 z-30 text-sm sm:left-12 sm:text-base">
           <strong className="font-semibold text-[var(--text-primary)]">{selected.label}</strong>
           <span className="text-[var(--text-secondary)]"> — {selected.issues}</span>
         </p>
@@ -811,10 +887,10 @@ export function FinalCta() {
   return (
     <section className="premotio-stage relative overflow-hidden px-5 py-28 sm:px-10 sm:py-36">
       <div className="mx-auto max-w-7xl">
-        <h2 className="text-[clamp(3rem,9.2vw,9.5rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
+        <h2 className="text-[clamp(2.7rem,7.7vw,8rem)] leading-[0.95] font-medium tracking-[-0.035em] text-[var(--text-primary)]">
           <span className="block">Device down?</span>
-          <span className="block pl-[14vw] sm:pl-[18%]">Scan it.</span>
-          <span className="block pl-[28vw] sm:pl-[36%]">
+          <span className="block pl-[12vw] sm:pl-[16%]">Scan it.</span>
+          <span className="block pl-[22vw] sm:pl-[30%]">
             Get it <CyclingWord reduced={reduced} />
           </span>
         </h2>
