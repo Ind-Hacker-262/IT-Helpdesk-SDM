@@ -58,6 +58,8 @@ export function SmoothScroll() {
   const reduced = useReducedMotion();
   useEffect(() => {
     if (reduced) return;
+    // Phones/tablets: native momentum scrolling is smoother than Lenis
+    if (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768) return;
     const lenis = new Lenis({
       lerp: 0.085,
       smoothWheel: true,
@@ -99,6 +101,7 @@ function useScrub(
     let raf = 0;
     let running = false;
     let current = -1;
+    let lastApplied = -2;
     let top = 0;
     let total = 1;
     const measure = () => {
@@ -113,7 +116,10 @@ function useScrub(
       if (current < 0 || reduced) current = target;
       else current += (target - current) * 0.22;
       if (Math.abs(target - current) < 0.00005) current = target;
-      applyRef.current(current);
+      if (current !== lastApplied) {
+        lastApplied = current;
+        applyRef.current(current);
+      }
       raf = requestAnimationFrame(frame);
     };
     const start = () => {
@@ -906,7 +912,7 @@ function StepVisual({ step }: { step: number }) {
   return (
     <div
       key={step}
-      className="relative mt-4 flex h-28 items-center justify-center sm:mt-6 sm:h-40 overflow-hidden rounded-3xl border border-[var(--glass-border)]"
+      className="relative mt-3 flex h-24 items-center justify-center sm:mt-6 sm:h-40 overflow-hidden rounded-3xl border border-[var(--glass-border)]"
       style={{ background: `linear-gradient(140deg, ${color}26, transparent 62%)` }}
       aria-hidden="true"
     >
@@ -1027,7 +1033,7 @@ export function HowItWorksSteps() {
 
   return (
     <section ref={sectionRef} aria-label="How it works" className="premotio-stage relative h-[380vh]">
-      <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-4 py-16 sm:px-12 sm:py-20">
+      <div className="sticky top-0 flex h-svh items-center overflow-hidden px-4 py-14 sm:px-12 sm:py-20">
         <div
           aria-hidden="true"
           className="steps-glow pointer-events-none absolute top-1/4 left-[8%] size-96 rounded-full opacity-50 blur-3xl transition-colors duration-700"
@@ -1075,7 +1081,7 @@ export function HowItWorksSteps() {
             <div aria-hidden="true" className="absolute top-2 bottom-2 left-[17px] hidden w-[3px] overflow-hidden rounded-full bg-black/[0.07] md:block">
               <div ref={railRef} className="w-full rounded-full transition-[background-color] duration-500" style={{ height: "0%", background: color }} />
             </div>
-            <ol className="space-y-4 md:space-y-9">
+            <ol className="space-y-3.5 md:space-y-9">
               {STEPS.map((step, i) => (
                 <li
                   key={step.title}
@@ -1098,7 +1104,7 @@ export function HowItWorksSteps() {
                     >
                       {i < activeIdx ? <Check className="size-4" /> : String(i + 1).padStart(2, "0")}
                     </span>
-                    <span className="text-[22px] font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
+                    <span className="text-xl font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
                       {step.title}
                     </span>
                     {i === activeIdx && <ClipboardList className="steps-pop size-5 shrink-0" style={{ color }} aria-hidden="true" />}
