@@ -18,6 +18,7 @@ import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/table";
+import { deviceCategorySchema, deviceSchema } from "@/validation/common";
 
 export interface DeviceRow {
   id: string;
@@ -123,9 +124,8 @@ export function DevicesView({
     event.preventDefault();
     setError(undefined);
     setFieldErrors({});
-    setPending(true);
 
-    const payload = {
+    const parsed = deviceSchema.safeParse({
       assetId,
       name,
       categoryId,
@@ -137,11 +137,18 @@ export function DevicesView({
       serialNumber,
       ipAddress,
       status: editing ? editing.status : ("active" as const),
-    };
+    });
 
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      setError(parsed.error.issues[0]?.message ?? "Could not save device.");
+      return;
+    }
+
+    setPending(true);
     const res = editing
-      ? await updateDeviceAction(editing.id, payload)
-      : await createDeviceAction(payload);
+      ? await updateDeviceAction(editing.id, parsed.data)
+      : await createDeviceAction(parsed.data);
     setPending(false);
 
     if (!res.ok) {
@@ -161,8 +168,13 @@ export function DevicesView({
 
   async function handleCreateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const parsed = deviceCategorySchema.safeParse({ name: catName, isActive: true });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Could not add category.");
+      return;
+    }
     setPending(true);
-    const res = await createDeviceCategoryAction({ name: catName, isActive: true });
+    const res = await createDeviceCategoryAction(parsed.data);
     setPending(false);
     if (!res.ok) {
       toast.error(res.error?.message ?? "Could not add category.");

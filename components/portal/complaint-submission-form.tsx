@@ -10,6 +10,7 @@ import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
+import { submitComplaintSchema } from "@/validation/common";
 
 interface ItemDraft {
   id: string;
@@ -39,6 +40,7 @@ export function ComplaintSubmissionForm({
     { id: "item-1", description: "", category: "Hardware", priority: "medium" },
   ]);
   const [formError, setFormError] = useState<string | undefined>(undefined);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
   const [receipt, setReceipt] = useState<{
     ticketNumber: string;
@@ -73,36 +75,34 @@ export function ComplaintSubmissionForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(undefined);
+    setFieldErrors({});
 
-    if (reporterName.trim().length < 2) {
-      setFormError("Please enter your full name.");
-      return;
-    }
-    if (reporterContact.trim().length < 3) {
-      setFormError("Please enter your phone extension, mobile number, or email.");
-      return;
-    }
-    if (items.some((i) => i.description.trim().length < 5)) {
-      setFormError("Describe each problem in at least 5 characters.");
-      return;
-    }
-
-    setPending(true);
-    const res = await submitPublicTicketAction({
-      reporterName: reporterName.trim(),
-      reporterContact: reporterContact.trim(),
+    const parsed = submitComplaintSchema.safeParse({
+      reporterName,
+      reporterContact,
       departmentId,
       deviceId,
       qrToken,
       items: items.map((i) => ({
-        description: i.description.trim(),
+        description: i.description,
         category: i.category,
         priority: i.priority,
       })),
     });
+
+    if (!parsed.success) {
+      const flattened = parsed.error.flatten().fieldErrors as Record<string, string[]>;
+      setFieldErrors(flattened);
+      setFormError(parsed.error.issues[0]?.message ?? "Please review the highlighted fields.");
+      return;
+    }
+
+    setPending(true);
+    const res = await submitPublicTicketAction(parsed.data);
     setPending(false);
 
     if (!res.ok || !res.data) {
+      setFieldErrors(res.error?.fieldErrors ?? {});
       setFormError(res.error?.message ?? "Could not submit your complaint.");
       return;
     }
@@ -184,14 +184,17 @@ export function ComplaintSubmissionForm({
             required
             placeholder="Dr. / Prof. / Staff Name"
             value={reporterName}
+            error={fieldErrors.reporterName?.[0]}
             onChange={(e) => setReporterName(e.target.value)}
           />
           <GlassInput
-            label="Contact (Phone / Ext / Email)"
+            label="Phone Number"
             name="reporterContact"
-            required
-            placeholder="Ext 214 or email"
+            type="tel"
+            autoComplete="tel"
+            placeholder="Phone number"
             value={reporterContact}
+            error={fieldErrors.reporterContact?.[0]}
             onChange={(e) => setReporterContact(e.target.value)}
           />
         </div>

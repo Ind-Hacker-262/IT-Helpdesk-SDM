@@ -15,6 +15,7 @@ import { TicketStatusBadge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/table";
 import { PROBLEM_CATEGORIES, statusDisplayMap } from "@/lib/tickets/formatting";
 import type { TicketStatusValue } from "@/permissions";
+import { submitComplaintSchema } from "@/validation/common";
 
 export interface TicketListRow {
   id: string;
@@ -86,15 +87,22 @@ export function TicketsListView({
     event.preventDefault();
     setFormError(undefined);
     setFieldErrors({});
-    setBusy(true);
 
-    const res = await submitPublicTicketAction({
+    const parsed = submitComplaintSchema.safeParse({
       reporterName,
       reporterContact,
       departmentId,
       deviceId: deviceId || null,
       items,
     });
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      setFormError(parsed.error.issues[0]?.message ?? "Could not create ticket.");
+      return;
+    }
+
+    setBusy(true);
+    const res = await submitPublicTicketAction(parsed.data);
     setBusy(false);
 
     if (!res.ok || !res.data) {
@@ -297,9 +305,10 @@ export function TicketsListView({
               onChange={(e) => setReporterName(e.target.value)}
             />
             <GlassInput
-              label="Contact (Phone / Ext / Email)"
-              required
-              placeholder="Ext 4021 / +91 98..."
+              label="Phone Number"
+              type="tel"
+              autoComplete="tel"
+              placeholder="Phone number"
               value={reporterContact}
               error={fieldErrors.reporterContact?.[0]}
               onChange={(e) => setReporterContact(e.target.value)}

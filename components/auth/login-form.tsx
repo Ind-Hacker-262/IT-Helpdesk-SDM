@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/lib/auth/client";
+import { sanitizeText } from "@/lib/security/sanitize";
 import { GlassButton } from "@/components/glass/glass-button";
 import { GlassInput } from "@/components/glass/glass-input";
 
@@ -17,7 +18,7 @@ export function LoginForm() {
     event.preventDefault();
     setError(undefined);
 
-    const trimmed = identifier.trim();
+    const trimmed = sanitizeText(identifier);
     if (!trimmed || !password) {
       setError("Enter both your username or email and password.");
       return;

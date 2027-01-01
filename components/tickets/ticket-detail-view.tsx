@@ -166,7 +166,8 @@ export function TicketDetailView({
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {ticket.departmentName}
             {ticket.deviceAssetId ? ` · ${ticket.deviceName} (${ticket.deviceAssetId})` : " · General Complaint"}
-            {" · "}Reported by {ticket.reporterName} ({ticket.reporterContact})
+            {" · "}Reported by {ticket.reporterName}
+            {ticket.reporterContact ? ` (${ticket.reporterContact})` : ""}
           </p>
         </div>
         <TicketStatusBadge

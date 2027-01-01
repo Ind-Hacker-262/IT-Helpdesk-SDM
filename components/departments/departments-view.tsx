@@ -16,6 +16,7 @@ import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/table";
+import { departmentSchema } from "@/validation/common";
 
 export interface DepartmentRow {
   id: string;
@@ -75,20 +76,25 @@ export function DepartmentsView({
     event.preventDefault();
     setError(undefined);
     setFieldErrors({});
-    setPending(true);
 
-    const payload = {
+    const parsed = departmentSchema.safeParse({
       code,
       name,
       headName,
       contactInfo,
       description,
       isActive: editing ? editing.isActive : true,
-    };
+    });
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      setError(parsed.error.issues[0]?.message ?? "Could not save department.");
+      return;
+    }
 
+    setPending(true);
     const res = editing
-      ? await updateDepartmentAction(editing.id, payload)
-      : await createDepartmentAction(payload);
+      ? await updateDepartmentAction(editing.id, parsed.data)
+      : await createDepartmentAction(parsed.data);
     setPending(false);
 
     if (!res.ok) {

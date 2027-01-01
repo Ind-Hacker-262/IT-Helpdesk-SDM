@@ -16,6 +16,7 @@ import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { Badge } from "@/components/ui/badge";
 import { ResponsiveTable, type TableColumn } from "@/components/ui/table";
+import { createUserSchema, updateUserSchema } from "@/validation/advanced";
 
 export interface ManagedUserRow {
   id: string;
@@ -106,16 +107,15 @@ export function UsersView({
     event.preventDefault();
     setFormError(undefined);
     setFieldErrors({});
-    setBusy(true);
 
-    const res = editing
-      ? await updateOperatorUserAction(editing.id, {
+    const parsed = editing
+      ? updateUserSchema.safeParse({
           name,
           phoneNumber,
           role,
           departmentId: departmentId || null,
         })
-      : await createOperatorUserAction({
+      : createUserSchema.safeParse({
           name,
           username,
           phoneNumber,
@@ -124,6 +124,17 @@ export function UsersView({
           role,
           departmentId: departmentId || null,
         });
+
+    if (!parsed.success) {
+      setFieldErrors(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      setFormError(parsed.error.issues[0]?.message ?? "Could not save user.");
+      return;
+    }
+
+    setBusy(true);
+    const res = editing
+      ? await updateOperatorUserAction(editing.id, parsed.data)
+      : await createOperatorUserAction(parsed.data);
 
     setBusy(false);
 

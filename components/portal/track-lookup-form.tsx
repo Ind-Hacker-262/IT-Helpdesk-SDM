@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { GlassButton } from "@/components/glass/glass-button";
 import { GlassInput } from "@/components/glass/glass-input";
+import { sanitizeText } from "@/lib/security/sanitize";
 
 /** Navigates staff to the token-verified ticket tracker after client format checks. */
 export function TrackLookupForm({ initialTicketNumber = "" }: { initialTicketNumber?: string }) {
@@ -15,8 +16,8 @@ export function TrackLookupForm({ initialTicketNumber = "" }: { initialTicketNum
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: { ticketNumber?: string; trackingCode?: string } = {};
-    const trimmedTicket = ticketNumber.trim().toUpperCase();
-    const trimmedCode = trackingCode.trim();
+    const trimmedTicket = sanitizeText(ticketNumber).toUpperCase();
+    const trimmedCode = sanitizeText(trackingCode);
 
     if (!/^TKT-\d{4}-\d{6}$/.test(trimmedTicket)) {
       nextErrors.ticketNumber = "Enter a valid reference such as TKT-2026-000001.";

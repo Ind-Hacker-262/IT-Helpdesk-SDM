@@ -52,7 +52,7 @@ describe("Validation schemas and safe error formatting", () => {
 
     const parsedTicket = submitComplaintSchema.parse({
       reporterName: "Dr. Meera Rao",
-      reporterContact: "ext 4021",
+      reporterContact: "",
       departmentId: "11111111-1111-4111-8111-111111111111",
       deviceId: null,
       items: [
@@ -61,6 +61,37 @@ describe("Validation schemas and safe error formatting", () => {
       ],
     });
     expect(parsedTicket.items).toHaveLength(2);
+    expect(parsedTicket.reporterContact).toBe("");
+
+    const withPhone = submitComplaintSchema.parse({
+      reporterName: "  Dr. <b>Meera</b>\u0007 Rao  ",
+      reporterContact: "9876543210",
+      departmentId: "11111111-1111-4111-8111-111111111111",
+      deviceId: null,
+      items: [
+        { description: "<script>x</script>Monitor blank on boot", category: "Hardware", priority: "medium" },
+      ],
+    });
+    expect(withPhone.reporterName).toBe("Dr. Meera Rao");
+    expect(withPhone.items[0]?.description).toBe("xMonitor blank on boot");
+
+    expect(
+      submitComplaintSchema.safeParse({
+        reporterName: "Dr. Meera Rao",
+        reporterContact: "12345",
+        departmentId: "11111111-1111-4111-8111-111111111111",
+        items: [{ description: "Monitor blank on boot", category: "Hardware", priority: "medium" }],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      submitComplaintSchema.safeParse({
+        reporterName: "<script></script>   ",
+        reporterContact: "",
+        departmentId: "11111111-1111-4111-8111-111111111111",
+        items: [{ description: "Monitor blank on boot", category: "Hardware", priority: "medium" }],
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects invalid ticket references and short rejection reasons", () => {
