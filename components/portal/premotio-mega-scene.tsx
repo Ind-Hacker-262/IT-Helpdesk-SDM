@@ -156,7 +156,7 @@ const subscribe = (notify: () => void) => {
 };
 const prefersReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const HEAD = "absolute font-medium leading-[0.95] tracking-[-0.03em] text-[clamp(34px,6.4vw,112px)]";
+const HEAD = "absolute font-medium leading-[1.04] tracking-[-0.03em] text-[clamp(32px,5.6vw,96px)]";
 
 function Buttons() {
   return (
@@ -302,8 +302,8 @@ export function PremotioMegaScene() {
       <style>{`.sdm-shine{animation:sdm-shine 5s ease-in-out infinite}@keyframes sdm-shine{0%,55%{transform:translateX(-150%) rotate(18deg)}100%{transform:translateX(650%) rotate(18deg)}}`}</style>
       <div className="sticky top-0 h-dvh overflow-hidden">
         <div ref={hero}>
-          <h1 className={`${HEAD} left-[3vw] top-[11%]`}>Every device<br />already tagged</h1>
-          <h2 className={`${HEAD} right-[3vw] top-[27%] text-right md:top-[11%]`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
+          <h1 className={`${HEAD} left-[3vw] top-[max(104px,16%)]`}>Every device<br />already tagged</h1>
+          <h2 className={`${HEAD} right-[3vw] top-[max(104px,16%)] text-right`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
         </div>
 
         <div ref={scan} className="invisible absolute bottom-[5%] left-[6vw] right-[6vw] md:bottom-auto md:left-[56%] md:top-[28%]">
