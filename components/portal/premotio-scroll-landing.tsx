@@ -30,7 +30,7 @@ import {
   type RefObject,
 } from "react";
 import Lenis from "lenis";
-import { ArrowRight, QrCode } from "lucide-react";
+import { ArrowRight, Check, ClipboardList, QrCode, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -898,10 +898,102 @@ const STEPS = [
   { title: "Track it to closure", body: "Use your ticket reference and private tracking code to follow progress, confirm the fix, or reopen if needed.", mock: "Resolved · confirm fix", lines: ["RAM replaced · 16 GB", "Boot test passed", "Confirm or reopen"] },
 ];
 
+const STEP_COLORS = ["#2563eb", "#7c3aed", "#d97706", "#16a34a"];
+
+/** Animated visual inside the ticket mock, one per step. */
+function StepVisual({ step }: { step: number }) {
+  const color = STEP_COLORS[step]!;
+  return (
+    <div
+      key={step}
+      className="relative mt-6 flex h-40 items-center justify-center overflow-hidden rounded-3xl border border-[var(--glass-border)]"
+      style={{ background: `linear-gradient(140deg, ${color}26, transparent 62%)` }}
+      aria-hidden="true"
+    >
+      <div
+        className="steps-glow absolute -top-10 -right-8 size-44 rounded-full blur-3xl"
+        style={{ background: `${color}45` }}
+      />
+      {step === 0 && (
+        <div className="steps-pop relative">
+          <div className="grid grid-cols-5 gap-1.5 rounded-2xl bg-white p-3 shadow-lg">
+            {Array.from({ length: 25 }, (_, i) => (
+              <span
+                key={i}
+                className="size-3 rounded-[3px]"
+                style={{ background: (i * 7 + 3) % 3 === 0 ? "#e2e8f0" : "#0f172a" }}
+              />
+            ))}
+          </div>
+          <span className="absolute -inset-3 rounded-[22px] border-2 border-dashed" style={{ borderColor: color }} />
+          <span
+            className="steps-scanline absolute top-1/2 right-[-18px] left-[-18px] h-[3px] rounded-full shadow-[0_0_14px_2px]"
+            style={{ background: color, color }}
+          />
+        </div>
+      )}
+      {step === 1 && (
+        <div className="steps-rise relative w-64 max-w-[80%] space-y-3 rounded-2xl bg-white/85 p-4 shadow-lg backdrop-blur">
+          {[92, 74, 56].map((w, i) => (
+            <div key={w} className="relative h-3 overflow-hidden rounded-full bg-slate-200" style={{ width: `${w}%` }}>
+              <span className="steps-shimmer absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent" style={{ animationDelay: `${i * 0.22}s` }} />
+            </div>
+          ))}
+          <div className="flex items-center gap-2 pt-1">
+            <span className="steps-pop rounded-full px-2.5 py-1 text-[11px] font-bold text-white" style={{ background: color, animationDelay: ".35s" }}>
+              Priority: High
+            </span>
+            <span className="steps-blink inline-block h-4 w-[2px] bg-slate-700" />
+          </div>
+        </div>
+      )}
+      {step === 2 && (
+        <div className="relative flex items-center gap-5">
+          <span className="relative flex size-20 items-center justify-center">
+            <span className="steps-pulse-ring absolute inset-0 rounded-full border-2" style={{ borderColor: color }} />
+            <span className="steps-pulse-ring absolute inset-0 rounded-full border-2" style={{ borderColor: color, animationDelay: ".65s" }} />
+            <span className="steps-pop relative flex size-16 items-center justify-center rounded-full text-white shadow-lg" style={{ background: color }}>
+              <Wrench className="size-7" />
+            </span>
+          </span>
+          <div className="space-y-2">
+            <p className="steps-rise text-sm font-bold text-[var(--text-primary)]">IT Support assigned</p>
+            <div className="h-2 w-36 overflow-hidden rounded-full bg-slate-200">
+              <div className="h-full w-2/3 rounded-full" style={{ background: color }} />
+            </div>
+            <p className="text-xs font-medium text-[var(--text-secondary)]">SLA timer running…</p>
+          </div>
+        </div>
+      )}
+      {step === 3 && (
+        <div className="relative flex flex-col items-center gap-3">
+          <span className="steps-pop relative flex size-20 items-center justify-center rounded-full text-white shadow-lg" style={{ background: color }}>
+            <svg viewBox="0 0 52 52" className="size-11" fill="none" aria-hidden="true">
+              <path className="steps-check" d="M14 27l8 8 16-18" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <p className="steps-rise text-sm font-bold text-[var(--text-primary)]" style={{ animationDelay: ".3s" }}>
+            Fixed — confirm to close
+          </p>
+          {["#f59e0b", "#3b82f6", "#ec4899", "#22c55e"].map((c, i) => (
+            <span
+              key={c}
+              className="steps-float absolute size-2 rounded-full"
+              style={{ background: c, left: `${-34 + i * 52}px`, top: `${-8 + (i % 2) * 56}px`, animationDelay: `${i * 0.4}s` }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function HowItWorksSteps() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const mockRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const activeRef = useRef(0);
 
@@ -911,8 +1003,16 @@ export function HowItWorksSteps() {
       const scaled = p * (STEPS.length - 1);
       stepRefs.current.forEach((el, i) => {
         if (!el) return;
-        el.style.opacity = String(Math.max(0.18, 1 - Math.abs(i - scaled) * 0.58));
+        const distance = Math.abs(i - scaled);
+        el.style.opacity = String(Math.max(0.16, 1 - distance * 0.56));
+        el.style.transform = `translate3d(${Math.max(0, 14 - distance * 14)}px,0,0) scale(${1 - Math.min(distance, 1) * 0.035})`;
       });
+      if (mockRef.current) {
+        // Gentle 3D tilt + lift as the steps progress
+        const tilt = Math.sin(p * Math.PI * 2) * 4;
+        mockRef.current.style.transform = `perspective(1100px) rotateY(${tilt}deg) rotateX(${Math.cos(p * Math.PI * 2) * 2.4}deg) translateY(${Math.sin(p * Math.PI) * -10}px)`;
+      }
+      if (railRef.current) railRef.current.style.height = `${p * 100}%`;
       const next = Math.min(STEPS.length - 1, Math.round(scaled));
       if (next !== activeRef.current) {
         activeRef.current = next;
@@ -923,69 +1023,98 @@ export function HowItWorksSteps() {
   );
 
   const active = STEPS[activeIdx]!;
+  const color = STEP_COLORS[activeIdx]!;
 
   return (
     <section ref={sectionRef} aria-label="How it works" className="premotio-stage relative h-[380vh]">
       <div className="sticky top-0 flex h-dvh items-center overflow-hidden px-5 py-20 sm:px-12">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-10 md:grid-cols-[52%_48%]">
-          <div className="glass-surface-elevated relative order-2 overflow-hidden rounded-[28px] p-6 sm:p-9 md:order-1" aria-hidden="true">
+        <div
+          aria-hidden="true"
+          className="steps-glow pointer-events-none absolute top-1/4 left-[8%] size-96 rounded-full opacity-50 blur-3xl transition-colors duration-700"
+          style={{ background: `${color}2e` }}
+        />
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 md:grid-cols-[52%_48%]">
+          <div
+            ref={mockRef}
+            className="glass-surface-elevated relative order-2 overflow-hidden rounded-[28px] p-6 will-change-transform sm:p-9 md:order-1"
+            aria-hidden="true"
+          >
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
-                <QrCode className="size-6 text-[var(--accent-primary)]" />
+              <span key={activeIdx} className="steps-rise inline-flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                <QrCode className="size-6" style={{ color }} />
                 {active.mock}
               </span>
               <span className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
                 Step {activeIdx + 1} / {STEPS.length}
               </span>
             </div>
-            <div key={activeIdx} className="glass-enter mt-7 space-y-3">
+
+            <StepVisual step={activeIdx} />
+
+            <div key={`lines-${activeIdx}`} className="mt-6 space-y-3">
               {active.lines.map((line, i) => (
                 <div
                   key={line}
-                  className="flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-4 text-[15px] font-medium text-[var(--text-primary)]"
-                  style={{ opacity: 1 - i * 0.16 }}
+                  className="steps-rise flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-4 py-4 text-[15px] font-medium text-[var(--text-primary)]"
+                  style={{ animationDelay: `${i * 0.13}s`, opacity: 1 - i * 0.14 }}
                 >
-                  <span className="size-2 shrink-0 rounded-full bg-[var(--accent-primary)]" />
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
                   {line}
                 </div>
               ))}
             </div>
             <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-[var(--glass-bg-subtle)]">
               <div
-                className="h-full rounded-full bg-[var(--accent-primary)] transition-[width] duration-500"
-                style={{ width: `${((activeIdx + 1) / STEPS.length) * 100}%` }}
+                className="h-full rounded-full transition-[width,background-color] duration-500"
+                style={{ width: `${((activeIdx + 1) / STEPS.length) * 100}%`, background: color }}
               />
             </div>
           </div>
 
-          <ol className="order-1 space-y-6 md:order-2 md:space-y-9">
-            {STEPS.map((step, i) => (
-              <li
-                key={step.title}
-                ref={(el) => {
-                  stepRefs.current[i] = el;
-                }}
-                style={{ opacity: i === 0 ? 1 : 0.25 }}
-              >
-                <p className="flex items-center gap-3.5">
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-border-strong)] bg-[var(--glass-bg-subtle)] text-xs font-bold text-[var(--text-primary)]">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
-                    {step.title}
-                  </span>
-                </p>
-                <p
-                  className={cn(
-                    "mt-2 pl-[3.25rem] text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base",
-                    i === activeIdx ? "block" : "hidden md:block",
-                  )}
+          <div className="relative order-1 md:order-2">
+            <div aria-hidden="true" className="absolute top-2 bottom-2 left-[17px] hidden w-[3px] overflow-hidden rounded-full bg-black/[0.07] md:block">
+              <div ref={railRef} className="w-full rounded-full transition-[background-color] duration-500" style={{ height: "0%", background: color }} />
+            </div>
+            <ol className="space-y-6 md:space-y-9">
+              {STEPS.map((step, i) => (
+                <li
+                  key={step.title}
+                  ref={(el) => {
+                    stepRefs.current[i] = el;
+                  }}
+                  className="relative will-change-transform"
+                  style={{ opacity: i === 0 ? 1 : 0.25 }}
                 >
-                  {step.body}
-                </p>
-              </li>
-            ))}
-          </ol>
+                  <p className="flex items-center gap-3.5">
+                    <span
+                      className="z-10 inline-flex size-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-all duration-500"
+                      style={
+                        i < activeIdx
+                          ? { background: STEP_COLORS[i], borderColor: "transparent", color: "#fff" }
+                          : i === activeIdx
+                            ? { background: color, borderColor: "transparent", color: "#fff", boxShadow: `0 8px 22px ${color}66`, transform: "scale(1.14)" }
+                            : { background: "var(--glass-bg-subtle)", borderColor: "var(--glass-border-strong)", color: "var(--text-primary)" }
+                      }
+                    >
+                      {i < activeIdx ? <Check className="size-4" /> : String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-[2rem]">
+                      {step.title}
+                    </span>
+                    {i === activeIdx && <ClipboardList className="steps-pop size-5 shrink-0" style={{ color }} aria-hidden="true" />}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-2 pl-[3.25rem] text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-base",
+                      i === activeIdx ? "block" : "hidden md:block",
+                    )}
+                  >
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
