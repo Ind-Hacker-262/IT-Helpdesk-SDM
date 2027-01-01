@@ -596,3 +596,20 @@
 @layer utilities {
   /* Keep legacy selector names clean inside component layer above */
 }
+
+/* Premotio-inspired landing: gentle float for hero device chips */
+@keyframes premotio-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--premotio-tilt, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(var(--premotio-tilt, 0deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="premotio-float"] {
+    animation: none !important;
+  }
+}
