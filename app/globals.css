@@ -707,3 +707,26 @@ html.lenis body {
     animation: none !important;
   }
 }
+
+/* How-it-works step visuals */
+@keyframes steps-scanline { 0%,100% { transform: translateY(-52px); } 50% { transform: translateY(52px); } }
+@keyframes steps-pulse-ring { 0% { transform: scale(.55); opacity:.55; } 100% { transform: scale(1.5); opacity:0; } }
+@keyframes steps-pop { 0% { transform: scale(.6); opacity:0; } 60% { transform: scale(1.12); opacity:1; } 100% { transform: scale(1); opacity:1; } }
+@keyframes steps-rise { from { transform: translateY(16px); opacity:0; } to { transform: translateY(0); opacity:1; } }
+@keyframes steps-shimmer { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@keyframes steps-blink { 0%,45% { opacity:1; } 50%,95% { opacity:0; } }
+@keyframes steps-check { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+@keyframes steps-float { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(5px); } }
+@keyframes steps-glow-drift { 0%,100% { transform: translate(-6%,-4%) scale(1); } 50% { transform: translate(7%,6%) scale(1.18); } }
+.steps-scanline { animation: steps-scanline 2.2s ease-in-out infinite; }
+.steps-pulse-ring { animation: steps-pulse-ring 1.9s ease-out infinite; }
+.steps-pop { animation: steps-pop .55s cubic-bezier(.22,1,.36,1) both; }
+.steps-rise { animation: steps-rise .55s cubic-bezier(.22,1,.36,1) both; }
+.steps-shimmer { animation: steps-shimmer 1.7s ease-in-out infinite; }
+.steps-blink { animation: steps-blink 1.05s steps(1) infinite; }
+.steps-check { stroke-dasharray: 60; animation: steps-check .7s .25s ease-out both; }
+.steps-float { animation: steps-float 3.4s ease-in-out infinite; }
+.steps-glow { animation: steps-glow-drift 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .steps-scanline,.steps-pulse-ring,.steps-pop,.steps-rise,.steps-shimmer,.steps-blink,.steps-check,.steps-float,.steps-glow { animation: none !important; }
+}
