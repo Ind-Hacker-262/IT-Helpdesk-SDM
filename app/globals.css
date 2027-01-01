@@ -596,3 +596,114 @@
 @layer utilities {
   /* Keep legacy selector names clean inside component layer above */
 }
+
+
+/* Premotio same-to-same landing: flat pale stage, mask-reveal hero lines */
+:root {
+  --premotio-bg: #f2f3f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --premotio-bg: #0e141f;
+  }
+}
+.dark {
+  --premotio-bg: #0e141f;
+}
+.premotio-stage {
+  background-color: var(--premotio-bg);
+}
+@keyframes premotio-rise {
+  from {
+    transform: translate3d(0, 112%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.premotio-mask {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.premotio-mask-inner {
+  animation: premotio-rise 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+@keyframes premotio-scroll-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+    transform-origin: top;
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+}
+.premotio-scroll-line {
+  animation: premotio-scroll-pulse 1.9s ease-in-out infinite;
+}
+/* Lenis smooth-scroll recommended styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .premotio-mask-inner,
+  .premotio-scroll-line {
+    animation: none !important;
+  }
+}
+
+/* Travelling shine line across device poster cards */
+@keyframes premotio-shine {
+  0% {
+    transform: translate3d(-190%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(430%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(430%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+.premotio-shine {
+  animation: premotio-shine 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+/* 3D device icon: perspective tilt + gentle float */
+@keyframes premotio-icon-float {
+  0%,
+  100% {
+    transform: rotateX(7deg) rotateY(-11deg) translate3d(0, 0, 26px);
+  }
+  50% {
+    transform: rotateX(4deg) rotateY(-7deg) translate3d(0, -7px, 34px);
+  }
+}
+.premotio-icon-3d {
+  transform-style: preserve-3d;
+  animation: premotio-icon-float 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .premotio-shine,
+  .premotio-icon-3d {
+    animation: none !important;
+  }
+}
