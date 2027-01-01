@@ -64,11 +64,15 @@ test.describe("Phase 2 Visual Foundation", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
 
-    // Create Ticket dialog validation
+    // Create Ticket dialog validation + GlassSelect frosted dropdown inside dialog
     await page.getByRole("button", { name: "Create Ticket" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: "Submit Preview" }).click();
     await expect(page.getByRole("alert")).toContainText(/Select a department/i);
+    await page.getByRole("dialog").getByRole("combobox", { name: /Department/i }).click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.getByRole("option", { name: "OPD", exact: true }).click();
+    await expect(page.getByRole("dialog").getByRole("combobox", { name: /Department/i })).toContainText("OPD");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
 
