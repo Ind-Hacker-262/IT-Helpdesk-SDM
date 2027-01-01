@@ -677,6 +677,92 @@ export function DeviceMorphShowcase() {
 }
 
 /* ------------------------------------------------------------------ */
+/* 3D cylinder carousel — cards standing around a ring, rotating       */
+/* on scroll (the reference screenshot: edge-on cards in the centre    */
+/* gap, chromatic colour-fringe on card edges)                         */
+/* ------------------------------------------------------------------ */
+
+const CYLINDER_COUNT = 20;
+
+export function DeviceCylinder() {
+  const reduced = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const ringRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const cards = Array.from(
+    { length: CYLINDER_COUNT },
+    (_, i) => DEVICES[i % DEVICES.length]!,
+  );
+
+  useScrub(
+    sectionRef,
+    (progress) => {
+      // Start half a step off so the front centre is a gap, like the
+      // reference frame; rotate ~1.5 turns across the pinned scene.
+      const rotation = 9 + progress * -560;
+      if (ringRef.current) {
+        const scale = 0.94 + Math.sin(progress * Math.PI) * 0.1;
+        ringRef.current.style.transform = `rotateX(-5deg) rotateY(${rotation}deg) scale(${scale})`;
+      }
+      // Shade far-side cards down, front cards full — depth without blur.
+      cardRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const angle = ((i * 360) / CYLINDER_COUNT + rotation) * (Math.PI / 180);
+        const facing = Math.cos(angle);
+        el.style.opacity = String(0.5 + ((facing + 1) / 2) * 0.5);
+      });
+    },
+    reduced,
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="IT devices in a rotating 3D ring — scroll to rotate"
+      className="premotio-stage relative h-[340vh]"
+    >
+      <div className="sticky top-0 h-dvh overflow-hidden [perspective:1250px]">
+        <p className="absolute top-24 left-6 z-20 text-[11px] font-semibold tracking-[0.22em] text-[var(--text-muted)] uppercase sm:left-12">
+          Every device · in orbit
+        </p>
+        <div
+          ref={ringRef}
+          className="absolute top-1/2 left-1/2 h-0 w-0 will-change-transform [transform-style:preserve-3d]"
+          style={{ transform: "rotateX(-5deg) rotateY(9deg)" }}
+        >
+          {cards.map((device, i) => {
+            const angle = (i * 360) / CYLINDER_COUNT;
+            return (
+              <div
+                key={`${device.id}-${i}`}
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
+                className="absolute top-0 left-0 rounded-[18px] will-change-transform [backface-visibility:visible]"
+                style={{
+                  width: "clamp(118px, 14.5vw, 198px)",
+                  transform: `translate(-50%,-50%) rotateY(${angle}deg) translateZ(clamp(205px, 30vw, 435px))`,
+                  boxShadow:
+                    "-5px 0 16px rgba(255,45,120,.20), 5px 0 16px rgba(0,190,255,.20), 0 26px 50px rgba(15,23,42,.20)",
+                }}
+              >
+                <DevicePoster device={device} index={i % DEVICES.length} simple />
+              </div>
+            );
+          })}
+        </div>
+        <p className="absolute bottom-7 left-1/2 z-20 w-max max-w-[92vw] -translate-x-1/2 text-center text-sm text-[var(--text-secondary)] sm:text-base">
+          <strong className="font-semibold text-[var(--text-primary)]">
+            Computers · Laptops · CCTV · Hard Disk · RAM
+          </strong>{" "}
+          — keep scrolling, the ring turns.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Split scene — hard-edged diagonal card field, pinned text           */
 /* ------------------------------------------------------------------ */
 

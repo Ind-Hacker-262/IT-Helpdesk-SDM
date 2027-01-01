@@ -5,6 +5,7 @@ import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
 import {
+  DeviceCylinder,
   DeviceMorphShowcase,
   DiagonalDeviceField,
   FinalCta,
@@ -61,6 +62,8 @@ export default function HomePage() {
         <div id="devices" className="scroll-mt-20">
           <DeviceMorphShowcase />
         </div>
+
+        <DeviceCylinder />
 
         <DiagonalDeviceField />
         <TravellingHeadline />
