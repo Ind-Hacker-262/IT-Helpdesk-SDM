@@ -8,9 +8,9 @@ import {
   FinalCta,
   GiantWordmarkFooter,
   HowItWorksSteps,
-  PremotioMegaScene,
   SmoothScroll,
 } from "@/components/portal/premotio-scroll-landing";
+import { PremotioMegaScene } from "@/components/portal/premotio-mega-scene";
 import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 
 /**
