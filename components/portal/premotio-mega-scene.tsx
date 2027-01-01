@@ -13,6 +13,15 @@ const DEVICES = [
   ["Printers", "Output", "#6366f1,#312e81", "M28 36V12h44v24M14 36h72v34H72M28 70H14V36M28 58h44v30H28zM38 70h24M38 78h18"],
   ["Servers", "Data centre", "#64748b,#1e293b", "M18 12h64v22H18zM18 39h64v22H18zM18 66h64v22H18zM28 23h4M28 50h4M28 77h4M48 23h24M48 50h24M48 77h24"],
   ["Networking", "Connectivity", "#38bdf8,#0369a1", "M40 14h20v18H40zM10 68h20v18H10zM40 68h20v18H40zM70 68h20v18H70zM50 32v36M20 68V50h60v18"],
+  ["Monitor", "Display", "#0ea5e9,#075985", "M10 16h80v52H10zM50 68v14M30 88h40M18 26h30"],
+  ["Keyboard", "Input", "#a855f7,#581c87", "M8 30h84v40H8zM16 42h8M30 42h8M44 42h8M58 42h8M72 42h8M16 56h8M30 56h44M80 56h4"],
+  ["Mouse", "Input", "#ec4899,#831843", "M35 14h30v72H35zM50 14v26M35 40h30"],
+  ["UPS", "Power backup", "#eab308,#854d0e", "M26 12h48v76H26zM42 30l-8 20h12l-8 20M38 78h24"],
+  ["Projector", "Presentation", "#22c55e,#14532d", "M14 34h58v36H14zM72 44l18-8v32l-18-8M30 52a8 8 0 1 0 .1 0M24 70v10M62 70v10"],
+  ["Biometric", "Attendance", "#f97316,#7c2d12", "M30 12h40v76H30zM40 26h20v16H40zM42 56h16M42 66h16M46 78h8"],
+  ["IP Phone", "Communication", "#06b6d4,#164e63", "M28 10h16v30H28zM56 18h24v64H56zM64 34h8M64 46h8M64 58h8M28 52c0 18 10 30 28 30"],
+  ["Webcam", "Video", "#84cc16,#365314", "M22 30h56v34H22zM50 64v14M32 86h36M50 40a7 7 0 1 0 .1 0"],
+  ["SSD", "Fast storage", "#ef4444,#7f1d1d", "M18 22h64v56H18zM30 38h18v18H30zM58 38h12M58 50h12M30 66h40"],
 ] as const;
 
 const COUNT = 18;
@@ -45,13 +54,13 @@ function formation(scene: number, i: number, p: number, time: number, v: View): 
     const row = Math.floor(i / 9);
     return pose({
       // Spaced 9x2 layout below the headline: no two cards overlap
-      x: ((col + 0.5) / 9 - 0.5) * w * 0.96 + (rand(i, 1) - 0.5) * w * 0.03 + Math.sin(time * 0.5 + i) * 7,
-      y: (0.13 + row * 0.23 + (rand(i, 2) - 0.5) * 0.05) * h + Math.cos(time * 0.6 + i * 2) * 8,
+      x: ((col + 0.5) / 9 - 0.5) * w * 0.97 + (rand(i, 1) - 0.5) * w * 0.055 + Math.sin(time * 0.5 + i) * 8,
+      y: (0.12 + row * 0.24 + (rand(i, 2) - 0.5) * 0.1) * h + Math.cos(time * 0.6 + i * 2) * 9,
       z: rand(i, 3) * 160 - 120,
       rx: (rand(i, 4) - 0.5) * 44 + Math.sin(time * 0.4 + i) * 5,
       ry: (rand(i, 5) - 0.5) * 56,
-      rz: (rand(i, 6) - 0.5) * 36,
-      s: (0.5 + rand(i, 7) * 0.22) * fit,
+      rz: (rand(i, 6) - 0.5) * 52,
+      s: (0.6 + rand(i, 7) * 0.4) * Math.min(0.82, (w * 0.095) / Math.max(cw, 1)) * fit,
     });
   }
   if (scene === 1) {
