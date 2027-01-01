@@ -5,18 +5,19 @@ import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
+import { ItEquipmentShowcase } from "@/components/portal/it-equipment-showcase";
 import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
-      <header className="border-b border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-text)]">
+      <div className="sticky top-3 z-20 px-3 sm:px-6">
+        <header className="glass-surface-elevated mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 rounded-full px-3 sm:h-16 sm:px-5">
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-xs">
               <QrCode className="size-4" aria-hidden="true" />
             </span>
-            <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+            <span className="truncate text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm">
               SDM IT Helpdesk
             </span>
           </Link>
@@ -24,30 +25,35 @@ export default function HomePage() {
             <ThemeToggle />
             <Link
               href="/dashboard"
-              className="glass-btn-motion glass-surface inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--text-primary)] sm:px-4 sm:text-sm"
+              className="glass-btn-motion inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)] sm:px-4 sm:text-sm"
             >
               <span className="sm:hidden">Console</span>
               <span className="hidden sm:inline">Operations Console</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
         <div className="glass-enter flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="order-2 max-w-xl md:order-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
               IT Support &amp; Asset Ticketing
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
               Scan a registered equipment QR label to report one or more issues, or track an existing ticket using your reference and tracking code.
             </p>
           </div>
           <BrandLogo className="order-1 md:order-2 md:max-w-xs lg:max-w-sm" />
         </div>
 
-        <div className="mt-7 grid gap-5 sm:mt-8 sm:gap-6 md:grid-cols-12">
+        {/* Premotio-inspired interactive 3D IT equipment ring / fan showcase */}
+        <div className="glass-enter-delay-1">
+          <ItEquipmentShowcase />
+        </div>
+
+        <div className="grid gap-5 sm:gap-6 md:grid-cols-12">
           <div className="glass-enter-delay-1 md:col-span-7">
             <GlassPanel
               title="Track an Existing Ticket"

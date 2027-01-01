@@ -195,5 +195,10 @@ test.describe("Phase 2 Visual Foundation", () => {
       return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
     });
     expect(logoLoaded).toBe(true);
+
+    // Interactive IT equipment showcase (orbit & 3D fan + click selection)
+    await page.getByRole("button", { name: "3D Fan" }).click();
+    await page.getByRole("button", { name: "Inspect Rack Server" }).click();
+    await expect(page.getByText("Rack Server")).toBeVisible();
   });
 });
