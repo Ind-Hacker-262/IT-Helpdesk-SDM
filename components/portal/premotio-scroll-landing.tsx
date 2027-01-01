@@ -901,7 +901,7 @@ const STEPS = [
   { title: "Scan the QR label", body: "Point your phone camera at the sticker on the workstation, printer, scanner or camera. The device and department are identified instantly.", mock: "QR · SDM-ASSET-1042", lines: ["Desktop Workstation", "OPD Block · Room 12", "Status: Active"] },
   { title: "Describe the issue", body: "Add one complaint or several in a single ticket — no boot, paper jam, feed lost — each with its own priority.", mock: "TKT-2027-000128", lines: ["Item 1 · No display", "Item 2 · Keyboard fault", "Priority: High"] },
   { title: "Technician assigned", body: "The helpdesk assigns a technician, SLA timers start, and work notes keep everyone in the loop.", mock: "Assigned · SLA running", lines: ["Technician: IT Support", "Response due: 4 working hrs", "Escalation: automatic"] },
-  { title: "Track it to closure", body: "Use your ticket reference and private tracking code to follow progress, confirm the fix, or reopen if needed.", mock: "Resolved · confirm fix", lines: ["RAM replaced · 16 GB", "Boot test passed", "Confirm or reopen"] },
+  { title: "Track it to closure", body: "Scan the device QR label again to follow progress, confirm the fix, or reopen if needed.", mock: "Resolved · confirm fix", lines: ["RAM replaced · 16 GB", "Boot test passed", "Confirm or reopen"] },
 ];
 
 const STEP_COLORS = ["#2563eb", "#7c3aed", "#d97706", "#16a34a"];

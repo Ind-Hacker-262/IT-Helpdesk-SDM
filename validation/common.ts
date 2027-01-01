@@ -189,12 +189,17 @@ export const addWorkNoteSchema = z.object({
   body: cleanMultilineRequired(2, 2000, "Enter a note."),
 });
 
-export const staffTicketActionSchema = z.object({
-  ticketNumber: z
-    .string()
-    .transform(sanitizeText)
-    .pipe(z.string().toUpperCase().regex(/^TKT-\d{4}-\d{6}$/)),
-  trackingToken: cleanRequiredText(6, 64, "Enter the private tracking code."),
-  complaintItemId: z.string().uuid().optional(),
-  reason: cleanMultilineOptional(500).optional(),
-});
+export const staffTicketActionSchema = z
+  .object({
+    ticketNumber: z
+      .string()
+      .transform(sanitizeText)
+      .pipe(z.string().toUpperCase().regex(/^TKT-\d{4}-\d{6}$/)),
+    trackingToken: cleanRequiredText(6, 64, "Enter the private tracking code.").optional(),
+    qrToken: cleanRequiredText(8, 128, "Invalid QR label.").optional(),
+    complaintItemId: z.string().uuid().optional(),
+    reason: cleanMultilineOptional(500).optional(),
+  })
+  .refine((d) => Boolean(d.trackingToken || d.qrToken), {
+    message: "Verification token is required.",
+  });

@@ -38,18 +38,18 @@ test.describe("Phase 2 Visual Foundation", () => {
     });
   }
 
-  test("staff tracking lookup validates inputs and preserves user input", async ({ page }) => {
+  test("landing page and /track rely on QR flow without ticket reference or tracking code inputs", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const refInput = page.getByLabel(/Ticket Reference/i);
-    const codeInput = page.getByLabel(/Tracking Code/i);
+    await expect(page.getByLabel(/Ticket Reference/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Tracking Code/i)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Operator Sign In", exact: true })).toBeVisible();
 
-    await refInput.fill("BAD-REF");
-    await codeInput.fill("123");
-    await page.getByRole("button", { name: "Track Ticket" }).click();
-
-    await expect(page.getByText(/Enter a valid reference such as TKT-2026-000001/i)).toBeVisible();
-    await expect(page.getByText(/Enter the tracking code provided upon submission/i)).toBeVisible();
-    await expect(refInput).toHaveValue("BAD-REF");
+    await page.goto("/track");
+    await expect(page.getByRole("heading", { name: /Scan Device QR to Track/i })).toBeVisible();
+    await expect(page.getByLabel(/Ticket Reference/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Tracking Code/i)).toHaveCount(0);
   });
 
   test("dashboard dialogs, filters, mobile drawer, keyboard Escape, and theme toggle work", async ({

@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowRight, PlusCircle, SearchCheck } from "lucide-react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, PlusCircle, SearchCheck } from "lucide-react";
 import { GlassButton } from "@/components/glass/glass-button";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ComplaintSubmissionForm } from "@/components/portal/complaint-submission-form";
+import {
+  PublicTicketTracker,
+  type PublicTicketData,
+} from "@/components/portal/public-ticket-tracker";
 import { TicketStatusBadge } from "@/components/ui/badge";
-import { buildDeviceTrackHref, statusDisplayMap } from "@/lib/tickets/formatting";
-import type { ActiveDeviceTicketSummary } from "@/services/qr";
-
-interface StoredDeviceTicket {
-  ticketNumber: string;
-  trackingCode: string;
-}
+import { statusDisplayMap } from "@/lib/tickets/formatting";
 
 export function ScanDevicePortal({
   departmentId,
@@ -29,32 +27,34 @@ export function ScanDevicePortal({
   deviceId: string;
   deviceLabel: string;
   qrToken: string;
-  currentTicket: ActiveDeviceTicketSummary | null;
+  currentTicket: PublicTicketData | null;
 }) {
-  const [savedTicket, setSavedTicket] = useState<StoredDeviceTicket | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [viewMode, setViewMode] = useState<"options" | "status" | "form">(
+    currentTicket ? "options" : "form",
+  );
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(`sdm_device_ticket:${deviceId}`);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<StoredDeviceTicket>;
-      if (parsed.ticketNumber && parsed.trackingCode) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSavedTicket({
-          ticketNumber: parsed.ticketNumber,
-          trackingCode: parsed.trackingCode,
-        });
-      }
-    } catch {
-      // Ignore storage failures
-    }
-  }, [deviceId]);
+  function openStatusView() {
+    startTransition(() => {
+      router.refresh();
+      setViewMode("status");
+    });
+  }
 
-  const activeTicketNumber =
-    currentTicket?.ticketNumber ?? savedTicket?.ticketNumber ?? null;
+  if (viewMode === "status" && currentTicket) {
+    return (
+      <div className="space-y-4">
+        <GlassButton variant="ghost" onClick={() => setViewMode("options")}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          <span>Back to Options</span>
+        </GlassButton>
+        <PublicTicketTracker data={currentTicket} qrToken={qrToken} />
+      </div>
+    );
+  }
 
-  if (!activeTicketNumber || showForm) {
+  if (!currentTicket || viewMode === "form") {
     return (
       <ComplaintSubmissionForm
         departmentId={departmentId}
@@ -62,57 +62,49 @@ export function ScanDevicePortal({
         deviceId={deviceId}
         deviceLabel={deviceLabel}
         qrToken={qrToken}
-        onBack={activeTicketNumber ? () => setShowForm(false) : undefined}
+        onBack={currentTicket ? () => setViewMode("options") : undefined}
+        onViewStatus={openStatusView}
       />
     );
   }
 
-  const matchingCode =
-    savedTicket?.ticketNumber === activeTicketNumber
-      ? savedTicket.trackingCode
-      : null;
-  const trackHref = buildDeviceTrackHref(activeTicketNumber, matchingCode);
-
   return (
-    <GlassPanel
-      title={deviceLabel}
-      description={`Department: ${departmentName}`}
-    >
+    <GlassPanel title={deviceLabel} description={`Department: ${departmentName}`}>
       <div className="space-y-5">
         <GlassSurface variant="solid" className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                Active Ticket Found
+                Current Active Complaint
               </p>
-              <p className="mt-0.5 text-base font-semibold text-[var(--text-primary)] tabular-nums">
-                {activeTicketNumber}
+              <p className="mt-0.5 text-sm font-medium text-[var(--text-secondary)]">
+                {currentTicket.items.length}{" "}
+                {currentTicket.items.length === 1 ? "item logged" : "items logged"}
               </p>
             </div>
-            {currentTicket ? (
-              <TicketStatusBadge
-                status={statusDisplayMap[currentTicket.overallStatus]}
-                escalated={currentTicket.isEscalated}
-              />
-            ) : null}
+            <TicketStatusBadge
+              status={statusDisplayMap[currentTicket.ticket.overallStatus]}
+              escalated={currentTicket.ticket.isEscalated}
+            />
           </div>
         </GlassSurface>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Link
-            href={trackHref}
-            className="glass-btn-motion inline-flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)]"
+          <GlassButton
+            variant="primary"
+            onClick={openStatusView}
+            className="min-h-12 w-full justify-between px-4 py-3 text-sm font-semibold"
           >
             <span className="inline-flex items-center gap-2">
               <SearchCheck className="size-4 shrink-0" aria-hidden="true" />
               <span>See Status of Current Ticket</span>
             </span>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
+          </GlassButton>
 
           <GlassButton
             variant="secondary"
-            onClick={() => setShowForm(true)}
+            onClick={() => setViewMode("form")}
             className="min-h-12 w-full justify-between px-4 py-3 text-sm font-semibold"
           >
             <span className="inline-flex items-center gap-2">

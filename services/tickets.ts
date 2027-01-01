@@ -196,6 +196,106 @@ export async function submitPublicTicket(
   });
 }
 
+async function loadPublicTicketRelations(ticketId: string) {
+  const db = getDb();
+  const [items, publicNotes, history] = await Promise.all([
+    db
+      .select({
+        id: schema.complaintItems.id,
+        itemNumber: schema.complaintItems.itemNumber,
+        description: schema.complaintItems.description,
+        category: schema.complaintItems.category,
+        priority: schema.complaintItems.priority,
+        status: schema.complaintItems.status,
+        isEscalated: schema.complaintItems.isEscalated,
+        resolutionSummary: schema.complaintItems.resolutionSummary,
+        resolvedAt: schema.complaintItems.resolvedAt,
+        technicianName: schema.user.name,
+      })
+      .from(schema.complaintItems)
+      .leftJoin(schema.user, eq(schema.complaintItems.assignedTechnicianId, schema.user.id))
+      .where(eq(schema.complaintItems.ticketId, ticketId))
+      .orderBy(asc(schema.complaintItems.itemNumber)),
+    db
+      .select({
+        id: schema.workNotes.id,
+        complaintItemId: schema.workNotes.complaintItemId,
+        authorName: schema.workNotes.authorName,
+        body: schema.workNotes.body,
+        createdAt: schema.workNotes.createdAt,
+      })
+      .from(schema.workNotes)
+      .innerJoin(schema.complaintItems, eq(schema.workNotes.complaintItemId, schema.complaintItems.id))
+      .where(
+        and(
+          eq(schema.complaintItems.ticketId, ticketId),
+          eq(schema.workNotes.visibility, "public"),
+        ),
+      )
+      .orderBy(desc(schema.workNotes.createdAt)),
+    db
+      .select({
+        id: schema.statusHistory.id,
+        complaintItemId: schema.statusHistory.complaintItemId,
+        previousStatus: schema.statusHistory.previousStatus,
+        newStatus: schema.statusHistory.newStatus,
+        actorLabel: schema.statusHistory.actorLabel,
+        reason: schema.statusHistory.reason,
+        createdAt: schema.statusHistory.createdAt,
+      })
+      .from(schema.statusHistory)
+      .where(eq(schema.statusHistory.ticketId, ticketId))
+      .orderBy(desc(schema.statusHistory.createdAt)),
+  ]);
+
+  return { items, publicNotes, history };
+}
+
+export async function getActiveTicketSummaryForDevice(deviceId: string) {
+  const db = getDb();
+  const [ticket] = await db
+    .select({
+      id: schema.tickets.id,
+      ticketNumber: schema.tickets.ticketNumber,
+      departmentName: schema.departments.name,
+      deviceName: schema.devices.name,
+      deviceAssetId: schema.devices.assetId,
+      overallStatus: schema.tickets.overallStatus,
+      isEscalated: schema.tickets.isEscalated,
+      createdAt: schema.tickets.createdAt,
+    })
+    .from(schema.tickets)
+    .innerJoin(schema.departments, eq(schema.tickets.departmentId, schema.departments.id))
+    .leftJoin(schema.devices, eq(schema.tickets.deviceId, schema.devices.id))
+    .where(
+      and(
+        eq(schema.tickets.deviceId, deviceId),
+        sql`${schema.tickets.overallStatus} <> 'closed'`,
+      ),
+    )
+    .orderBy(desc(schema.tickets.createdAt))
+    .limit(1);
+
+  if (!ticket) return null;
+
+  const { items, publicNotes, history } = await loadPublicTicketRelations(ticket.id);
+  return {
+    ticket: {
+      id: ticket.id,
+      ticketNumber: ticket.ticketNumber,
+      departmentName: ticket.departmentName,
+      deviceName: ticket.deviceName,
+      deviceAssetId: ticket.deviceAssetId,
+      overallStatus: ticket.overallStatus,
+      isEscalated: ticket.isEscalated,
+      createdAt: ticket.createdAt,
+    },
+    items,
+    publicNotes,
+    history,
+  };
+}
+
 export async function getPublicTicketByTracking(input: unknown) {
   const { ticketNumber, trackingToken } = ticketTrackingLookupSchema.parse(input);
   const db = getDb();
@@ -226,55 +326,7 @@ export async function getPublicTicketByTracking(input: unknown) {
     throw new NotFoundError("No ticket matched that reference and tracking code.");
   }
 
-  const [items, publicNotes, history] = await Promise.all([
-    db
-      .select({
-        id: schema.complaintItems.id,
-        itemNumber: schema.complaintItems.itemNumber,
-        description: schema.complaintItems.description,
-        category: schema.complaintItems.category,
-        priority: schema.complaintItems.priority,
-        status: schema.complaintItems.status,
-        isEscalated: schema.complaintItems.isEscalated,
-        resolutionSummary: schema.complaintItems.resolutionSummary,
-        resolvedAt: schema.complaintItems.resolvedAt,
-        technicianName: schema.user.name,
-      })
-      .from(schema.complaintItems)
-      .leftJoin(schema.user, eq(schema.complaintItems.assignedTechnicianId, schema.user.id))
-      .where(eq(schema.complaintItems.ticketId, ticket.id))
-      .orderBy(asc(schema.complaintItems.itemNumber)),
-    db
-      .select({
-        id: schema.workNotes.id,
-        complaintItemId: schema.workNotes.complaintItemId,
-        authorName: schema.workNotes.authorName,
-        body: schema.workNotes.body,
-        createdAt: schema.workNotes.createdAt,
-      })
-      .from(schema.workNotes)
-      .innerJoin(schema.complaintItems, eq(schema.workNotes.complaintItemId, schema.complaintItems.id))
-      .where(
-        and(
-          eq(schema.complaintItems.ticketId, ticket.id),
-          eq(schema.workNotes.visibility, "public"),
-        ),
-      )
-      .orderBy(desc(schema.workNotes.createdAt)),
-    db
-      .select({
-        id: schema.statusHistory.id,
-        complaintItemId: schema.statusHistory.complaintItemId,
-        previousStatus: schema.statusHistory.previousStatus,
-        newStatus: schema.statusHistory.newStatus,
-        actorLabel: schema.statusHistory.actorLabel,
-        reason: schema.statusHistory.reason,
-        createdAt: schema.statusHistory.createdAt,
-      })
-      .from(schema.statusHistory)
-      .where(eq(schema.statusHistory.ticketId, ticket.id))
-      .orderBy(desc(schema.statusHistory.createdAt)),
-  ]);
+  const { items, publicNotes, history } = await loadPublicTicketRelations(ticket.id);
 
   return {
     ticket: {
@@ -297,6 +349,32 @@ export async function getPublicTicketByTracking(input: unknown) {
   };
 }
 
+async function authorizeStaffTicketTx(
+  tx: Pick<ReturnType<typeof getDb>, "select">,
+  ticket: typeof schema.tickets.$inferSelect | undefined,
+  trackingToken?: string,
+  qrToken?: string,
+) {
+  if (!ticket) {
+    throw new NotFoundError("Ticket not found.");
+  }
+  if (qrToken) {
+    const tokenHash = hashToken(qrToken);
+    const [qr] = await tx
+      .select({ deviceId: schema.qrIdentifiers.deviceId, isActive: schema.qrIdentifiers.isActive })
+      .from(schema.qrIdentifiers)
+      .where(eq(schema.qrIdentifiers.tokenHash, tokenHash))
+      .limit(1);
+    if (!qr || !qr.isActive || ticket.deviceId !== qr.deviceId) {
+      throw new NotFoundError("QR label does not match this ticket.");
+    }
+    return;
+  }
+  if (!trackingToken || !verifyTokenHash(trackingToken, ticket.trackingTokenHash)) {
+    throw new NotFoundError("Invalid ticket reference or tracking code.");
+  }
+}
+
 export async function confirmPublicTicketResolution(input: unknown) {
   const data = staffTicketActionSchema.parse(input);
   const db = getDb();
@@ -308,8 +386,9 @@ export async function confirmPublicTicketResolution(input: unknown) {
       .where(eq(schema.tickets.ticketNumber, data.ticketNumber))
       .limit(1);
 
-    if (!ticket || !verifyTokenHash(data.trackingToken, ticket.trackingTokenHash)) {
-      throw new NotFoundError("Invalid ticket reference or tracking code.");
+    await authorizeStaffTicketTx(tx, ticket, data.trackingToken, data.qrToken);
+    if (!ticket) {
+      throw new NotFoundError("Ticket not found.");
     }
 
     if (ticket.overallStatus !== "resolved") {
@@ -384,8 +463,9 @@ export async function reopenPublicTicket(input: unknown) {
       .where(eq(schema.tickets.ticketNumber, data.ticketNumber))
       .limit(1);
 
-    if (!ticket || !verifyTokenHash(data.trackingToken, ticket.trackingTokenHash)) {
-      throw new NotFoundError("Invalid ticket reference or tracking code.");
+    await authorizeStaffTicketTx(tx, ticket, data.trackingToken, data.qrToken);
+    if (!ticket) {
+      throw new NotFoundError("Ticket not found.");
     }
 
     const items = await tx

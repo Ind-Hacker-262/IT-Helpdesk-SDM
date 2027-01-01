@@ -25,7 +25,7 @@ export interface PublicTicketData {
   ticket: {
     id: string;
     ticketNumber: string;
-    reporterName: string;
+    reporterName?: string;
     departmentName: string;
     deviceName: string | null;
     deviceAssetId: string | null;
@@ -64,9 +64,11 @@ export interface PublicTicketData {
 export function PublicTicketTracker({
   data,
   trackingCode,
+  qrToken,
 }: {
   data: PublicTicketData;
-  trackingCode: string;
+  trackingCode?: string;
+  qrToken?: string;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -81,6 +83,7 @@ export function PublicTicketTracker({
     const res = await confirmPublicTicketAction({
       ticketNumber: data.ticket.ticketNumber,
       trackingToken: trackingCode,
+      qrToken,
     });
     setConfirming(false);
 
@@ -103,6 +106,7 @@ export function PublicTicketTracker({
     const res = await reopenPublicTicketAction({
       ticketNumber: data.ticket.ticketNumber,
       trackingToken: trackingCode,
+      qrToken,
       complaintItemId: reopenItemId ?? undefined,
       reason: reopenReason.trim(),
     });
@@ -137,9 +141,13 @@ export function PublicTicketTracker({
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--text-secondary)]">
-          <p>
-            Reported by <strong className="text-[var(--text-primary)]">{data.ticket.reporterName}</strong>
-          </p>
+          {data.ticket.reporterName ? (
+            <p>
+              Reported by <strong className="text-[var(--text-primary)]">{data.ticket.reporterName}</strong>
+            </p>
+          ) : (
+            <p>Scan updates reflect live progress on this asset.</p>
+          )}
           <div className="flex flex-wrap gap-2">
             {canConfirm ? (
               <GlassButton

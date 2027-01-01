@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, QrCode, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
 import {
@@ -11,7 +10,6 @@ import {
   SmoothScroll,
 } from "@/components/portal/premotio-scroll-landing";
 import { PremotioMegaScene } from "@/components/portal/premotio-mega-scene";
-import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 
 /**
  * Landing page: Premotio-style pinned scroll choreography (staircase hero,
@@ -36,7 +34,7 @@ export default function HomePage() {
           <nav aria-label="Landing" className="hidden items-center gap-6 text-sm font-medium text-[var(--text-secondary)] md:flex">
             <a href="#devices" className="hover:text-[var(--text-primary)]">Devices</a>
             <a href="#how" className="hover:text-[var(--text-primary)]">How it works</a>
-            <a href="#track" className="hover:text-[var(--text-primary)]">Track ticket</a>
+            <a href="#track" className="hover:text-[var(--text-primary)]">Support &amp; Sign in</a>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
@@ -61,75 +59,65 @@ export default function HomePage() {
           <HowItWorksSteps />
         </div>
 
-        {/* Functional entry points — unchanged behaviour, glass styling */}
+        {/* Functional entry points — QR reporting & operator console */}
         <section id="track" className="premotio-stage w-full scroll-mt-24 px-5 py-20 sm:px-10 sm:py-28"><div className="mx-auto w-full max-w-6xl">
           <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <h2 className="text-4xl font-medium tracking-tight text-[var(--text-primary)] sm:text-6xl">
-                Track. Report. Sign in.
+                Scan. Report. Sign in.
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-                Already raised a complaint? Track it here. New issue? Scan the
-                QR sticker on the device — no staff account required.
+                Scan the QR sticker on any device to submit a complaint or view
+                live status — no staff account required.
               </p>
             </div>
             <BrandLogo className="md:max-w-xs" />
           </div>
 
-          <div className="grid gap-5 sm:gap-6 md:grid-cols-12">
-            <div className="md:col-span-7">
-              <GlassPanel
-                title="Track an Existing Ticket"
-                description="Enter the ticket reference and the private tracking code issued when your complaint was submitted."
-              >
-                <TrackLookupForm />
-              </GlassPanel>
-            </div>
+          <div className="grid gap-5 sm:gap-6 md:grid-cols-2">
+            <GlassSurface className="glass-interactive p-6">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+                  <QrCode className="size-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    Reporting &amp; Checking Status via QR
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Use your phone camera to scan the QR sticker on the
+                    workstation, printer, scanner, camera or network device.
+                    You can raise a new complaint or check the current status
+                    directly from the same QR label.
+                  </p>
+                </div>
+              </div>
+            </GlassSurface>
 
-            <div className="space-y-4 md:col-span-5">
-              <GlassSurface className="glass-interactive p-5">
-                <div className="flex items-start gap-3">
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
-                    <QrCode className="size-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      Reporting an Equipment Issue
-                    </h3>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Use your phone camera to scan the QR sticker on the
-                      workstation, printer, scanner, camera or network device.
-                      No staff account is required to submit a complaint.
-                    </p>
+            <GlassSurface className="glass-interactive p-6">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)]">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    IT Staff &amp; Administrators
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Review incoming complaints, assign technicians, manage
+                    devices and QR labels, and monitor SLA compliance.
+                  </p>
+                  <div className="mt-4">
+                    <Link
+                      href="/login"
+                      className="glass-btn-motion inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--accent-primary)] px-5 text-sm font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)] sm:w-auto"
+                    >
+                      Operator Sign In
+                    </Link>
                   </div>
                 </div>
-              </GlassSurface>
-
-              <GlassSurface className="glass-interactive p-5">
-                <div className="flex items-start gap-3">
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)]">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      IT Staff &amp; Administrators
-                    </h3>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                      Review incoming complaints, assign technicians, manage
-                      devices and QR labels, and monitor SLA compliance.
-                    </p>
-                    <div className="mt-3.5">
-                      <Link
-                        href="/login"
-                        className="glass-btn-motion inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--accent-primary)] px-5 text-sm font-medium text-[var(--accent-primary-text)] shadow-sm hover:bg-[var(--accent-primary-hover)] sm:w-auto"
-                      >
-                        Operator Sign In
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </GlassSurface>
-            </div>
+              </div>
+            </GlassSurface>
           </div>
         </div></section>
 

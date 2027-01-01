@@ -1,15 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
-import { CheckCircle2, Copy, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { submitPublicTicketAction } from "@/app/actions/tickets";
 import { GlassButton } from "@/components/glass/glass-button";
 import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass-input";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { buildDeviceTrackHref, PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
+import { PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
 import { submitComplaintSchema } from "@/validation/common";
 
 interface ItemDraft {
@@ -26,6 +25,7 @@ export interface ComplaintSubmissionFormProps {
   deviceLabel?: string;
   qrToken?: string;
   onBack?: () => void;
+  onViewStatus?: () => void;
 }
 
 export function ComplaintSubmissionForm({
@@ -35,6 +35,7 @@ export function ComplaintSubmissionForm({
   deviceLabel,
   qrToken,
   onBack,
+  onViewStatus,
 }: ComplaintSubmissionFormProps) {
   const [reporterName, setReporterName] = useState("");
   const [reporterContact, setReporterContact] = useState("");
@@ -109,34 +110,28 @@ export function ComplaintSubmissionForm({
       return;
     }
 
-    if (deviceId) {
-      try {
-        window.localStorage.setItem(
-          `sdm_device_ticket:${deviceId}`,
-          JSON.stringify({
-            ticketNumber: res.data.ticketNumber,
-            trackingCode: res.data.trackingCode,
-          }),
-        );
-      } catch {
-        // Ignore storage errors in restricted browser modes
-      }
-    }
-
     setReceipt({
       ticketNumber: res.data.ticketNumber,
       trackingCode: res.data.trackingCode,
       itemCount: res.data.itemCount,
     });
-    toast.success(`Ticket ${res.data.ticketNumber} created.`);
+    toast.success("Complaint submitted.");
+  }
+
+  function resetForAnotherComplaint() {
+    setReceipt(null);
+    setReporterName("");
+    setReporterContact("");
+    setItems([{ id: "item-1", description: "", category: "Hardware", priority: "medium" }]);
+    setFormError(undefined);
+    setFieldErrors({});
   }
 
   if (receipt) {
-    const trackHref = buildDeviceTrackHref(receipt.ticketNumber, receipt.trackingCode);
     return (
       <GlassPanel
         title="Complaint Submitted"
-        description="Save your ticket reference and private tracking code to check progress or confirm resolution."
+        description={`Recorded under ${departmentName}. Scan this device QR sticker anytime to check current ticket status or raise another complaint.`}
       >
         <div className="space-y-4">
           <div className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4">
@@ -146,11 +141,7 @@ export function ComplaintSubmissionForm({
             />
             <div className="min-w-0 space-y-1 text-sm text-[var(--status-success-text)]">
               <p className="font-semibold">
-                Reference: <span className="tabular-nums">{receipt.ticketNumber}</span>
-              </p>
-              <p>
-                Private Tracking Code:{" "}
-                <strong className="font-mono tracking-wide">{receipt.trackingCode}</strong>
+                Your complaint has been sent to IT Support.
               </p>
               <p className="text-xs opacity-90">
                 Recorded {receipt.itemCount} {receipt.itemCount === 1 ? "problem item" : "problem items"} under {departmentName}.
@@ -159,24 +150,14 @@ export function ComplaintSubmissionForm({
           </div>
 
           <div className="flex flex-wrap gap-2.5">
-            <GlassButton
-              variant="secondary"
-              onClick={() => {
-                void navigator.clipboard.writeText(
-                  `Ticket: ${receipt.ticketNumber}\nTracking Code: ${receipt.trackingCode}`,
-                );
-                toast.success("Reference and tracking code copied.");
-              }}
-            >
-              <Copy className="size-4" aria-hidden="true" />
-              <span>Copy Details</span>
+            {onViewStatus ? (
+              <GlassButton variant="primary" onClick={onViewStatus}>
+                See Status of Current Ticket
+              </GlassButton>
+            ) : null}
+            <GlassButton variant="secondary" onClick={resetForAnotherComplaint}>
+              Raise Another Complaint
             </GlassButton>
-            <Link
-              href={trackHref}
-              className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-[var(--accent-primary-text)] hover:bg-[var(--accent-primary-hover)]"
-            >
-              Track Ticket Status
-            </Link>
           </div>
         </div>
       </GlassPanel>

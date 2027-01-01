@@ -17,6 +17,24 @@ export default async function ScanQrPage({
   const { qrCode } = await params;
   const { outcome, generalSupportRoute, currentTicket } = await resolveQrScan(qrCode);
 
+  const serializedTicket = currentTicket
+    ? {
+        ticket: {
+          ...currentTicket.ticket,
+          createdAt: currentTicket.ticket.createdAt.toISOString(),
+        },
+        items: currentTicket.items,
+        publicNotes: currentTicket.publicNotes.map((n) => ({
+          ...n,
+          createdAt: n.createdAt.toISOString(),
+        })),
+        history: currentTicket.history.map((h) => ({
+          ...h,
+          createdAt: h.createdAt.toISOString(),
+        })),
+      }
+    : null;
+
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
       <header className="border-b border-[var(--glass-border)] bg-[var(--glass-bg)] backdrop-blur-md">
@@ -40,7 +58,7 @@ export default async function ScanQrPage({
             deviceId={outcome.deviceId}
             deviceLabel={`${outcome.deviceName} (${outcome.assetId})`}
             qrToken={qrCode}
-            currentTicket={currentTicket}
+            currentTicket={serializedTicket}
           />
         ) : outcome.kind === "inactive_device_department_fallback" ? (
           <div className="space-y-5">
