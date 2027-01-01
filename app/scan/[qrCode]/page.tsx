@@ -4,6 +4,7 @@ import { DeveloperFooter } from "@/components/brand/developer-footer";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
 import { ComplaintSubmissionForm } from "@/components/portal/complaint-submission-form";
+import { ScanDevicePortal } from "@/components/portal/scan-device-portal";
 import { resolveQrScan } from "@/services/qr";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function ScanQrPage({
   params: Promise<{ qrCode: string }>;
 }) {
   const { qrCode } = await params;
-  const { outcome, generalSupportRoute } = await resolveQrScan(qrCode);
+  const { outcome, generalSupportRoute, currentTicket } = await resolveQrScan(qrCode);
 
   return (
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip">
@@ -33,12 +34,13 @@ export default async function ScanQrPage({
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {outcome.kind === "active_device" ? (
-          <ComplaintSubmissionForm
+          <ScanDevicePortal
             departmentId={outcome.departmentId}
             departmentName={outcome.departmentName}
             deviceId={outcome.deviceId}
             deviceLabel={`${outcome.deviceName} (${outcome.assetId})`}
             qrToken={qrCode}
+            currentTicket={currentTicket}
           />
         ) : outcome.kind === "inactive_device_department_fallback" ? (
           <div className="space-y-5">

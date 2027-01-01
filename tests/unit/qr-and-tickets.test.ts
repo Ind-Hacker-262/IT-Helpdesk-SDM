@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { evaluateQrScanOutcome, formatTicketNumber } from "@/lib/tickets/formatting";
+import {
+  buildDeviceTrackHref,
+  evaluateQrScanOutcome,
+  formatTicketNumber,
+} from "@/lib/tickets/formatting";
 
 describe("Ticket reference formatting", () => {
   it("formats zero-padded sequential ticket numbers", () => {
     expect(formatTicketNumber(2026, 1)).toBe("TKT-2026-000001");
     expect(formatTicketNumber(2026, 42)).toBe("TKT-2026-000042");
     expect(formatTicketNumber(2027, 123456)).toBe("TKT-2027-123456");
+  });
+
+  it("builds direct tracking links with optional saved private tracking codes", () => {
+    expect(buildDeviceTrackHref("TKT-2026-000001")).toBe("/track/TKT-2026-000001");
+    expect(buildDeviceTrackHref("TKT-2026-000001", "ABCD-EFGH-2345")).toBe(
+      "/track/TKT-2026-000001?code=ABCD-EFGH-2345",
+    );
   });
 });
 

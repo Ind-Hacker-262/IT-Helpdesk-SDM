@@ -9,7 +9,7 @@ import { GlassButton } from "@/components/glass/glass-button";
 import { GlassInput, GlassSelect, GlassTextarea } from "@/components/glass/glass-input";
 import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
-import { PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
+import { buildDeviceTrackHref, PROBLEM_CATEGORIES } from "@/lib/tickets/formatting";
 import { submitComplaintSchema } from "@/validation/common";
 
 interface ItemDraft {
@@ -25,6 +25,7 @@ export interface ComplaintSubmissionFormProps {
   deviceId: string | null;
   deviceLabel?: string;
   qrToken?: string;
+  onBack?: () => void;
 }
 
 export function ComplaintSubmissionForm({
@@ -33,6 +34,7 @@ export function ComplaintSubmissionForm({
   deviceId,
   deviceLabel,
   qrToken,
+  onBack,
 }: ComplaintSubmissionFormProps) {
   const [reporterName, setReporterName] = useState("");
   const [reporterContact, setReporterContact] = useState("");
@@ -107,6 +109,20 @@ export function ComplaintSubmissionForm({
       return;
     }
 
+    if (deviceId) {
+      try {
+        window.localStorage.setItem(
+          `sdm_device_ticket:${deviceId}`,
+          JSON.stringify({
+            ticketNumber: res.data.ticketNumber,
+            trackingCode: res.data.trackingCode,
+          }),
+        );
+      } catch {
+        // Ignore storage errors in restricted browser modes
+      }
+    }
+
     setReceipt({
       ticketNumber: res.data.ticketNumber,
       trackingCode: res.data.trackingCode,
@@ -116,7 +132,7 @@ export function ComplaintSubmissionForm({
   }
 
   if (receipt) {
-    const trackHref = `/track/${encodeURIComponent(receipt.ticketNumber)}?code=${encodeURIComponent(receipt.trackingCode)}`;
+    const trackHref = buildDeviceTrackHref(receipt.ticketNumber, receipt.trackingCode);
     return (
       <GlassPanel
         title="Complaint Submitted"
@@ -281,6 +297,15 @@ export function ComplaintSubmissionForm({
         ) : null}
 
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          {onBack ? (
+            <GlassButton
+              variant="ghost"
+              onClick={onBack}
+              className="w-full sm:w-auto"
+            >
+              Back
+            </GlassButton>
+          ) : null}
           <GlassButton
             type="submit"
             variant="primary"

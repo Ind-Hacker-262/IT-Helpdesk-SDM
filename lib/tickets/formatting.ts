@@ -8,6 +8,14 @@ export function formatTicketNumber(year: number, sequenceValue: number): string 
   return `TKT-${year}-${String(sequenceValue).padStart(6, "0")}`;
 }
 
+export function buildDeviceTrackHref(
+  ticketNumber: string,
+  trackingCode?: string | null,
+): string {
+  const base = `/track/${encodeURIComponent(ticketNumber)}`;
+  return trackingCode ? `${base}?code=${encodeURIComponent(trackingCode)}` : base;
+}
+
 export const statusDisplayMap: Record<TicketStatusValue, TicketStatus> = {
   new: "New",
   assigned: "Assigned",

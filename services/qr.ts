@@ -1,12 +1,12 @@
 import crypto from "node:crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import QRCode from "qrcode";
 import { getDb, schema, type Database } from "@/db";
 import type { AuthenticatedActor } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors";
 import { generateOpaqueToken, hashToken } from "@/lib/security/tokens";
 import { evaluateQrScanOutcome, type QrScanOutcome } from "@/lib/tickets/formatting";
-import { assertPermission } from "@/permissions";
+import { assertPermission, type TicketStatusValue } from "@/permissions";
 import { recordAuditLog } from "@/services/audit";
 
 function buildPublicCode(): string {
@@ -231,13 +231,25 @@ export async function listQrRecords(baseUrl?: string) {
   );
 }
 
-/** Server-side QR lookup for /scan/[qrCode]. Never leaks sensitive asset fields like serials or IPs. */
+export interface ActiveDeviceTicketSummary {
+  ticketNumber: string;
+  overallStatus: TicketStatusValue;
+  isEscalated: boolean;
+  createdAt: string;
+}
+
+/** Server-side QR lookup for /scan/[qrCode]. Never leaks sensitive asset fields or reporter PII. */
 export async function resolveQrScan(rawQrToken: string): Promise<{
   outcome: QrScanOutcome;
   generalSupportRoute: string | null;
+  currentTicket: ActiveDeviceTicketSummary | null;
 }> {
   if (!process.env.DATABASE_URL) {
-    return { outcome: { kind: "invalid_or_revoked" }, generalSupportRoute: null };
+    return {
+      outcome: { kind: "invalid_or_revoked" },
+      generalSupportRoute: null,
+      currentTicket: null,
+    };
   }
 
   const db = getDb();
@@ -271,5 +283,34 @@ export async function resolveQrScan(rawQrToken: string): Promise<{
   const rawSetting = settingRows[0]?.valueJson as { path?: string } | undefined;
   const generalSupportRoute = typeof rawSetting?.path === "string" ? rawSetting.path : null;
 
-  return { outcome, generalSupportRoute };
+  let currentTicket: ActiveDeviceTicketSummary | null = null;
+  if (outcome.kind === "active_device") {
+    const [latestOpen] = await db
+      .select({
+        ticketNumber: schema.tickets.ticketNumber,
+        overallStatus: schema.tickets.overallStatus,
+        isEscalated: schema.tickets.isEscalated,
+        createdAt: schema.tickets.createdAt,
+      })
+      .from(schema.tickets)
+      .where(
+        and(
+          eq(schema.tickets.deviceId, outcome.deviceId),
+          ne(schema.tickets.overallStatus, "closed"),
+        ),
+      )
+      .orderBy(desc(schema.tickets.createdAt))
+      .limit(1);
+
+    if (latestOpen) {
+      currentTicket = {
+        ticketNumber: latestOpen.ticketNumber,
+        overallStatus: latestOpen.overallStatus,
+        isEscalated: latestOpen.isEscalated,
+        createdAt: latestOpen.createdAt.toISOString(),
+      };
+    }
+  }
+
+  return { outcome, generalSupportRoute, currentTicket };
 }
