@@ -51,7 +51,7 @@ export function LoginForm() {
         type="text"
         required
         autoComplete="username"
-        placeholder="Darshan or user@institution.edu"
+        placeholder="Username"
         value={identifier}
         onChange={(e) => setIdentifier(e.target.value)}
       />
@@ -61,7 +61,7 @@ export function LoginForm() {
         type="password"
         required
         autoComplete="current-password"
-        placeholder="Enter your password"
+        placeholder="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />

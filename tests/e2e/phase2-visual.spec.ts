@@ -93,6 +93,7 @@ test.describe("Phase 2 Visual Foundation", () => {
     await expect(page.getByRole("navigation", { name: "Mobile quick navigation" })).toBeVisible();
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: /Logout/i })).toBeVisible();
     await page.getByRole("button", { name: "Close navigation menu" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
   });
@@ -104,6 +105,8 @@ test.describe("Phase 2 Visual Foundation", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Operator Sign In" })).toBeVisible();
+    await expect(page.getByPlaceholder("Username", { exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder("Password", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(
       page.getByText(/Enter both your username or email and password\./i),
