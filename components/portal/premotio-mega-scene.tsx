@@ -41,16 +41,17 @@ function formation(scene: number, i: number, p: number, time: number, v: View): 
   const fit = small ? 0.72 : 1;
 
   if (scene === 0) {
-    const col = i % 6;
-    const row = Math.floor(i / 6);
+    const col = i % 9;
+    const row = Math.floor(i / 9);
     return pose({
-      x: ((col + 0.15 + rand(i, 1) * 0.7) / 6 - 0.5) * w + Math.sin(time * 0.5 + i) * 10,
-      y: (0.1 + ((row + 0.15 + rand(i, 2) * 0.7) / 3) * 0.36) * h + Math.cos(time * 0.6 + i * 2) * 12,
+      // Spaced 9x2 layout below the headline: no two cards overlap
+      x: ((col + 0.5) / 9 - 0.5) * w * 0.96 + (rand(i, 1) - 0.5) * w * 0.03 + Math.sin(time * 0.5 + i) * 7,
+      y: (0.13 + row * 0.23 + (rand(i, 2) - 0.5) * 0.05) * h + Math.cos(time * 0.6 + i * 2) * 8,
       z: rand(i, 3) * 160 - 120,
-      rx: (rand(i, 4) - 0.5) * 70 + Math.sin(time * 0.4 + i) * 6,
-      ry: (rand(i, 5) - 0.5) * 90,
-      rz: (rand(i, 6) - 0.5) * 60,
-      s: (0.45 + rand(i, 7) * 0.5) * fit,
+      rx: (rand(i, 4) - 0.5) * 44 + Math.sin(time * 0.4 + i) * 5,
+      ry: (rand(i, 5) - 0.5) * 56,
+      rz: (rand(i, 6) - 0.5) * 36,
+      s: (0.5 + rand(i, 7) * 0.22) * fit,
     });
   }
   if (scene === 1) {
