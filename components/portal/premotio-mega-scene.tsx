@@ -47,25 +47,27 @@ function formation(scene: number, i: number, p: number, time: number, v: View): 
   const turn = (i / COUNT) * Math.PI * 2;
   const side = small ? 0 : w * 0.22;
   const lift = small ? -h * 0.18 : 0;
-  const fit = small ? 0.72 : 1;
+  const fit = small ? 0.88 : 1;
 
   if (scene === 0) {
-    const col = i % 9;
-    const row = Math.floor(i / 9);
+    const cols = small ? 6 : 9;
+    const col = i % cols;
+    const row = Math.floor(i / cols);
     return pose({
-      // Spaced 9x2 layout below the headline: no two cards overlap
-      x: ((col + 0.5) / 9 - 0.5) * w * 0.97 + (rand(i, 1) - 0.5) * w * 0.055 + Math.sin(time * 0.5 + i) * 8,
-      y: (0.12 + row * 0.24 + (rand(i, 2) - 0.5) * 0.1) * h + Math.cos(time * 0.6 + i * 2) * 9,
+      // Random-looking spaced layout below the headline: no overlaps,
+      // no card behind text (6x3 on phones, 9x2 on desktop)
+      x: ((col + 0.5) / cols - 0.5) * w * 0.97 + (rand(i, 1) - 0.5) * w * (small ? 0.04 : 0.055) + Math.sin(time * 0.5 + i) * 8,
+      y: ((small ? -0.02 + row * 0.16 : 0.08 + row * 0.22) + (rand(i, 2) - 0.5) * (small ? 0.05 : 0.09)) * h + Math.cos(time * 0.6 + i * 2) * 9,
       z: rand(i, 3) * 160 - 120,
       rx: (rand(i, 4) - 0.5) * 44 + Math.sin(time * 0.4 + i) * 5,
       ry: (rand(i, 5) - 0.5) * 56,
       rz: (rand(i, 6) - 0.5) * 52,
-      s: (0.6 + rand(i, 7) * 0.4) * Math.min(0.82, (w * 0.095) / Math.max(cw, 1)) * fit,
+      s: small ? (0.82 + rand(i, 7) * 0.3) * Math.min(1, (w * 0.15) / Math.max(cw, 1)) : (0.6 + rand(i, 7) * 0.4) * Math.min(0.82, (w * 0.095) / Math.max(cw, 1)) * fit,
     });
   }
   if (scene === 1) {
     const a = turn + p * 14;
-    const r = Math.min(w * 0.28, 390);
+    const r = Math.min(w * (small ? 0.34 : 0.28), 390);
     const depth = Math.cos(a);
     // Fins: edge-on at front and back, face-on at the sides, never mirrored.
     return pose({
@@ -166,7 +168,7 @@ const subscribe = (notify: () => void) => {
 };
 const prefersReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const HEAD = "absolute font-medium leading-[1.04] tracking-[-0.03em] text-[clamp(32px,5.6vw,96px)]";
+const HEAD = "absolute font-medium leading-[1.04] tracking-[-0.03em] text-[clamp(30px,9vw,96px)] md:text-[clamp(32px,5.6vw,96px)]";
 
 function Buttons() {
   return (
@@ -312,20 +314,20 @@ export function PremotioMegaScene() {
       <style>{`.sdm-shine{animation:sdm-shine 5s ease-in-out infinite}@keyframes sdm-shine{0%,55%{transform:translateX(-150%) rotate(18deg)}100%{transform:translateX(650%) rotate(18deg)}}`}</style>
       <div className="sticky top-0 h-dvh overflow-hidden">
         <div ref={hero} className="pointer-events-none absolute inset-0 z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5,0_0_3px_#F2F3F5]">
-          <p className="absolute left-[3vw] top-[max(76px,11%)] text-[11px] font-bold uppercase tracking-[0.22em] text-black/55">
+          <p className="absolute left-[5vw] top-[max(68px,9.5%)] md:left-[3vw] md:top-[max(76px,11%)] text-[11px] font-bold uppercase tracking-[0.22em] text-black/55">
             SDM IT Helpdesk · QR asset ticketing
           </p>
-          <h1 className={`${HEAD} left-[3vw] top-[max(104px,16%)]`}>Every SDM device<br />already tagged</h1>
-          <h2 className={`${HEAD} right-[3vw] top-[max(104px,16%)] text-right`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
+          <h1 className={`${HEAD} left-[5vw] top-[max(92px,12.5%)] md:left-[3vw] md:top-[max(104px,16%)]`}>Every SDM device<br />already tagged</h1>
+          <h2 className={`${HEAD} right-[5vw] top-[max(216px,30%)] text-right md:right-[3vw] md:top-[max(104px,16%)]`}>Now get it<br />(<span ref={glitch}>fixed</span>)</h2>
         </div>
 
         <div ref={scan} className="invisible absolute bottom-[5%] z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5] left-[6vw] right-[6vw] md:bottom-auto md:left-[56%] md:top-[28%]">
-          <h2 className="text-[clamp(40px,6vw,104px)] font-medium leading-[0.95] tracking-[-0.03em]">Start with<br />one scan</h2>
+          <h2 className="text-[clamp(36px,11vw,104px)] md:text-[clamp(40px,6vw,104px)] font-medium leading-[0.95] tracking-[-0.03em]">Start with<br />one scan</h2>
           <p className="mt-6 max-w-sm font-medium">Every computer, printer and CCTV camera in the hospital and college wears its own QR label with a unique asset code.</p>
           <p className="mt-3 max-w-sm text-sm font-semibold text-black/60">Doctors and staff scan, describe the fault, and track the ticket to closure — no phone calls, no staff account needed.</p>
         </div>
 
-        <ul ref={list} className="invisible absolute bottom-[4%] z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5] left-[10vw] text-[clamp(24px,5vw,84px)] font-medium leading-[1.08] tracking-[-0.03em] md:bottom-auto md:left-[12vw] md:top-1/2 md:-mt-[3.8em]">
+        <ul ref={list} className="invisible absolute bottom-[4%] z-20 [text-shadow:0_0_22px_#F2F3F5,0_0_8px_#F2F3F5] left-[6vw] text-[clamp(27px,8.5vw,84px)] md:left-[12vw] md:text-[clamp(24px,5vw,84px)] font-medium leading-[1.08] tracking-[-0.03em] md:bottom-auto md:left-[12vw] md:top-1/2 md:-mt-[3.8em]">
           {WORDS.map((word, i) => (
             <li key={word} ref={(el) => { words.current[i] = el; }} className="whitespace-nowrap will-change-transform">
               <span className="inline-block w-[1.1em]">→</span>{word}
@@ -333,7 +335,7 @@ export function PremotioMegaScene() {
           ))}
         </ul>
 
-        <p ref={marquee} className="absolute left-0 top-[70%] z-10 w-max whitespace-nowrap text-[clamp(48px,9vw,156px)] font-medium tracking-[-0.03em] opacity-0">Take the shortcut. (fixed)</p>
+        <p ref={marquee} className="absolute left-0 top-[72%] z-10 w-max whitespace-nowrap text-[clamp(42px,12.5vw,156px)] md:top-[70%] md:text-[clamp(48px,9vw,156px)] font-medium tracking-[-0.03em] opacity-0">Take the shortcut. (fixed)</p>
 
         <div className="pointer-events-none absolute inset-0" style={{ perspective: "1300px" }}>
           <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
@@ -347,15 +349,15 @@ export function PremotioMegaScene() {
         </div>
 
         <div ref={foot} className="pointer-events-none absolute inset-x-[3vw] bottom-5 z-10 flex flex-col items-center gap-4">
-          <div className="grid w-full grid-cols-3 gap-4 text-center text-[clamp(11px,1.1vw,15px)] font-semibold">
-            <p>For SDM hospital &amp; college departments</p>
+          <div className="grid w-full grid-cols-1 gap-1 text-center text-[12px] font-semibold sm:grid-cols-3 sm:gap-4 sm:text-[clamp(11px,1.1vw,15px)]">
+            <p className="hidden sm:block">For SDM hospital &amp; college departments</p>
             <p>Scan the QR sticker on any system or printer</p>
-            <p>Track status, technician &amp; SLA to closure</p>
+            <p className="hidden sm:block">Track status, technician &amp; SLA to closure</p>
           </div>
           <Buttons />
         </div>
 
-        <div aria-hidden className="absolute right-2 top-1/2 flex -translate-y-1/2 flex-col items-end gap-2">
+        <div aria-hidden className="absolute right-2 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-2 sm:flex">
           {Array.from({ length: 31 }, (_, i) => (
             <span key={i} className={`h-px bg-black/25 ${i % 5 ? "w-2" : "w-4"}`} />
           ))}
