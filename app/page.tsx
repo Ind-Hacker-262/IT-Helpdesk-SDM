@@ -5,15 +5,11 @@ import { GlassPanel } from "@/components/glass/glass-panel";
 import { GlassSurface } from "@/components/glass/glass-surface";
 import { ThemeToggle } from "@/components/glass/theme-toggle";
 import {
-  DeviceCylinder,
-  DeviceMorphShowcase,
-  DiagonalDeviceField,
   FinalCta,
   GiantWordmarkFooter,
   HowItWorksSteps,
-  PremotioHero,
+  PremotioMegaScene,
   SmoothScroll,
-  TravellingHeadline,
 } from "@/components/portal/premotio-scroll-landing";
 import { TrackLookupForm } from "@/components/portal/track-lookup-form";
 
@@ -57,16 +53,9 @@ export default function HomePage() {
       </div>
 
       <main className="w-full flex-1">
-        <PremotioHero />
-
-        <div id="devices" className="scroll-mt-20">
-          <DeviceMorphShowcase />
+        <div id="devices">
+          <PremotioMegaScene />
         </div>
-
-        <DeviceCylinder />
-
-        <DiagonalDeviceField />
-        <TravellingHeadline />
 
         <div id="how" className="scroll-mt-20">
           <HowItWorksSteps />

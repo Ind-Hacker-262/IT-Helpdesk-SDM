@@ -1072,3 +1072,370 @@ export function GiantWordmarkFooter() {
     </footer>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* ONE continuous card system, exactly like the reference video:       */
+/* hero cards float scattered over the headline -> converge into the   */
+/* 3D cylinder -> unroll into the diagonal grid plane -> tilted band   */
+/* carousel -> flat ring -> fields -> fanned stack. Same 18 device     */
+/* cards the whole way, scroll-scrubbed, transform-only.               */
+/* ------------------------------------------------------------------ */
+
+interface CardState {
+  x: number; // fraction of viewport width from centre
+  y: number; // fraction of viewport height from centre
+  z: number; // px
+  rx: number;
+  ry: number;
+  rz: number;
+  s: number;
+  o: number;
+}
+
+const MEGA_COUNT = 18;
+const MEGA_WORDS = ["Carousels", "Rings", "Grids", "Rolls", "Fields", "Reveals", "Trails"];
+/** segment boundaries in scroll progress */
+const MEGA_BOUNDS = [0, 0.16, 0.32, 0.47, 0.59, 0.71, 0.86, 1];
+
+function seeded(i: number, salt: number) {
+  const v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function megaState(
+  stage: number,
+  i: number,
+  vw: number,
+  vh: number,
+  spin: number,
+): CardState {
+  const angle = (i * 360) / MEGA_COUNT;
+  const rad = (angle * Math.PI) / 180;
+  switch (stage) {
+    case 0: {
+      // Hero: scattered floating cards over the whole screen
+      return {
+        x: (seeded(i, 1) - 0.5) * 0.92,
+        y: (seeded(i, 2) - 0.5) * 0.82,
+        z: (seeded(i, 3) - 0.5) * 260,
+        rx: (seeded(i, 4) - 0.5) * 56,
+        ry: (seeded(i, 5) - 0.5) * 70,
+        rz: (seeded(i, 6) - 0.5) * 58,
+        s: 0.52 + seeded(i, 7) * 0.42,
+        o: 1,
+      };
+    }
+    case 1: {
+      // 3D cylinder ring, front-centre gap, rotating with scroll
+      const a = rad + spin;
+      const radius = Math.min(vw * 0.33, 460);
+      return {
+        x: (Math.sin(a) * radius) / vw,
+        y: 0.01,
+        z: Math.cos(a) * radius - radius * 0.35,
+        rx: -4,
+        ry: angle + (spin * 180) / Math.PI,
+        rz: 0,
+        s: 0.98,
+        o: 0.55 + ((Math.cos(a) + 1) / 2) * 0.45,
+      };
+    }
+    case 2: {
+      // Diagonal grid plane filling the left half
+      const col = i % 6;
+      const row = Math.floor(i / 6);
+      return {
+        x: -0.44 + col * 0.105 + row * 0.035,
+        y: -0.3 + row * 0.27 - col * 0.035,
+        z: -col * 26 - row * 40,
+        rx: 46,
+        ry: -12,
+        rz: -17,
+        s: 1.02,
+        o: 1,
+      };
+    }
+    case 3: {
+      // Tilted horizontal band carousel, right side
+      const a = rad + spin * 0.7;
+      return {
+        x: 0.23 + Math.sin(a) * 0.27,
+        y: Math.cos(a) * 0.14,
+        z: Math.cos(a) * 190,
+        rx: 16,
+        ry: -Math.cos(a) * 58,
+        rz: Math.sin(a) * 7,
+        s: 0.86,
+        o: 0.6 + ((Math.cos(a) + 1) / 2) * 0.4,
+      };
+    }
+    case 4: {
+      // Flat ring circle, right side, cards tangent to the circle
+      const a = rad - Math.PI / 2 + spin * 0.35;
+      return {
+        x: 0.24 + Math.cos(a) * 0.185,
+        y: Math.sin(a) * 0.35,
+        z: 0,
+        rx: 0,
+        ry: 0,
+        rz: (a * 180) / Math.PI + 90,
+        s: 0.78,
+        o: 1,
+      };
+    }
+    case 5: {
+      // Fields: scattered cards, right side, mixed sizes
+      return {
+        x: 0.02 + seeded(i, 11) * 0.44,
+        y: (seeded(i, 12) - 0.5) * 0.78,
+        z: (seeded(i, 13) - 0.5) * 320,
+        rx: (seeded(i, 14) - 0.5) * 34,
+        ry: (seeded(i, 15) - 0.5) * 44,
+        rz: (seeded(i, 16) - 0.5) * 30,
+        s: 0.5 + seeded(i, 17) * 0.85,
+        o: 1,
+      };
+    }
+    default: {
+      // Fanned stack, centre
+      const off = i - (MEGA_COUNT - 1) / 2;
+      return {
+        x: 0.03 + off * 0.008,
+        y: off * 0.004,
+        z: i * 7,
+        rx: 0,
+        ry: off * -1.6,
+        rz: off * 1.9,
+        s: 1.28,
+        o: 1,
+      };
+    }
+  }
+}
+
+export function PremotioMegaScene() {
+  const reduced = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const heroRef = useRef<HTMLDivElement | null>(null);
+  const gridTextRef = useRef<HTMLDivElement | null>(null);
+  const wordsRef = useRef<HTMLDivElement | null>(null);
+  const wordRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const stackTextRef = useRef<HTMLParagraphElement | null>(null);
+  const cards = Array.from(
+    { length: MEGA_COUNT },
+    (_, i) => DEVICES[i % DEVICES.length]!,
+  );
+
+  useScrub(
+    sectionRef,
+    (progress) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const now = performance.now();
+
+      // Which segment, and eased local progress with a hold at each scene
+      let seg = 0;
+      while (seg < MEGA_BOUNDS.length - 2 && progress > MEGA_BOUNDS[seg + 1]!) seg += 1;
+      const segStart = MEGA_BOUNDS[seg]!;
+      const segEnd = MEGA_BOUNDS[seg + 1]!;
+      const local = clamp01((progress - segStart) / (segEnd - segStart));
+      const t = smooth(clamp01((local - 0.14) / 0.72));
+      const spin = progress * Math.PI * 2.6;
+      const zoomPulse =
+        progress > 0.71 && progress < 0.86
+          ? 1 + Math.sin(((progress - 0.71) / 0.15) * Math.PI) * 0.3
+          : 1;
+
+      for (let i = 0; i < MEGA_COUNT; i += 1) {
+        const el = cardRefs.current[i];
+        if (!el) continue;
+        const a = megaState(seg, i, vw, vh, spin);
+        const b = megaState(seg + 1, i, vw, vh, spin);
+        let x = lerp(a.x, b.x, t) * vw;
+        let y = lerp(a.y, b.y, t) * vh;
+        let rz = lerp(a.rz, b.rz, t);
+        // Idle float while in the hero, like the video's opening seconds
+        if (progress < 0.16) {
+          const drift = 1 - progress / 0.16;
+          y += Math.sin(now / 950 + i * 1.7) * 11 * drift;
+          x += Math.cos(now / 1250 + i * 2.3) * 8 * drift;
+          rz += Math.sin(now / 1400 + i) * 4 * drift;
+        }
+        const z = lerp(a.z, b.z, t);
+        const rx = lerp(a.rx, b.rx, t);
+        const ry = lerp(a.ry, b.ry, t);
+        const s = lerp(a.s, b.s, t) * zoomPulse;
+        el.style.transform = `translate(-50%,-50%) translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+        el.style.opacity = String(lerp(a.o, b.o, t));
+      }
+
+      // Text choreography
+      if (heroRef.current) {
+        const fade = 1 - clamp01((progress - 0.07) / 0.07);
+        heroRef.current.style.opacity = String(fade);
+        heroRef.current.style.transform = `translate3d(0,${(1 - fade) * -70}px,0)`;
+        heroRef.current.style.pointerEvents = fade > 0.4 ? "auto" : "none";
+      }
+      if (gridTextRef.current) {
+        const inOut =
+          clamp01((progress - 0.33) / 0.05) * (1 - clamp01((progress - 0.45) / 0.05));
+        gridTextRef.current.style.opacity = String(inOut);
+        gridTextRef.current.style.transform = `translate3d(${(1 - inOut) * 60}px,0,0)`;
+      }
+      if (wordsRef.current) {
+        const show = clamp01((progress - 0.49) / 0.05) * (1 - clamp01((progress - 0.9) / 0.05));
+        wordsRef.current.style.opacity = String(show);
+      }
+      const activeWord =
+        progress < 0.59 ? 0
+        : progress < 0.71 ? 1
+        : progress < 0.76 ? 2
+        : progress < 0.81 ? 3
+        : progress < 0.86 ? 4
+        : progress < 0.93 ? 5
+        : 6;
+      wordRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const distance = Math.abs(i - activeWord);
+        el.style.opacity = String(Math.max(0.1, 1 - distance * 0.34));
+        const arrow = el.firstElementChild as HTMLElement | null;
+        if (arrow) arrow.style.opacity = i === activeWord ? "1" : "0";
+      });
+      if (stackTextRef.current) {
+        const p = clamp01((progress - 0.88) / 0.12);
+        stackTextRef.current.style.opacity = String(clamp01(p * 3));
+        stackTextRef.current.style.transform = `translate3d(${lerp(34, -38, p)}vw,0,0)`;
+      }
+    },
+    reduced,
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label="SDM IT Helpdesk — scroll through the device animation"
+      className="premotio-stage relative h-[1050vh]"
+    >
+      <div className="sticky top-0 h-dvh overflow-hidden [perspective:1300px]">
+        {/* Hero headline, two blocks like the video */}
+        <div ref={heroRef} className="absolute inset-0 z-10 will-change-transform">
+          <h1 className="absolute top-[13%] left-5 text-[clamp(2.5rem,6.4vw,6.6rem)] leading-[0.98] font-medium tracking-[-0.035em] text-[var(--text-primary)] sm:left-10">
+            Every device
+            <span className="block">already tagged</span>
+          </h1>
+          <p className="absolute top-[13%] right-5 text-right text-[clamp(2.5rem,6.4vw,6.6rem)] leading-[0.98] font-medium tracking-[-0.035em] text-[var(--text-primary)] sm:right-10">
+            Now get it
+            <span className="block">
+              <CyclingWord reduced={reduced} />
+            </span>
+          </p>
+          <div className="absolute inset-x-5 bottom-24 flex flex-wrap items-end justify-between gap-5 sm:inset-x-10">
+            <p className="max-w-[240px] text-sm leading-snug font-semibold text-[var(--text-primary)]">
+              SDM IT Helpdesk turns a QR scan into a tracked ticket — no staff
+              account needed.
+            </p>
+            <p className="hidden max-w-[240px] text-sm leading-snug font-semibold text-[var(--text-primary)] md:block">
+              Scan the label. Pick the issue. Take it as far as closure.
+            </p>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              No account required
+            </p>
+          </div>
+          <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-wrap justify-center gap-3">
+            <a
+              href="#track"
+              className="glass-btn-motion inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--text-primary)] px-7 text-sm font-semibold text-[var(--bg-canvas-elevated)]"
+            >
+              Track a ticket
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+            <Link
+              href="/login"
+              className="glass-surface glass-btn-motion inline-flex min-h-12 items-center rounded-full px-7 text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Operator sign in
+            </Link>
+          </div>
+        </div>
+
+        {/* The one continuous card system */}
+        <div className="absolute inset-0 z-20 [transform-style:preserve-3d]">
+          {cards.map((device, i) => (
+            <div
+              key={`${device.id}-${i}`}
+              ref={(el) => {
+                cardRefs.current[i] = el;
+              }}
+              className="absolute top-1/2 left-1/2 rounded-[16px] will-change-transform [backface-visibility:visible]"
+              style={{
+                width: "clamp(104px, 13.5vw, 186px)",
+                boxShadow:
+                  "-4px 0 14px rgba(255,45,120,.18), 4px 0 14px rgba(0,190,255,.18), 0 24px 48px rgba(15,23,42,.20)",
+              }}
+            >
+              <DevicePoster device={device} index={i % DEVICES.length} simple />
+            </div>
+          ))}
+        </div>
+
+        {/* Grid scene text, right */}
+        <div
+          ref={gridTextRef}
+          className="pointer-events-none absolute top-1/2 right-5 z-30 w-[min(430px,86vw)] -translate-y-1/2 opacity-0 will-change-transform sm:right-12"
+        >
+          <h2 className="text-[clamp(2.4rem,5.4vw,5rem)] leading-[1.0] font-medium tracking-[-0.03em] text-[var(--text-primary)]">
+            Start with one scan
+          </h2>
+          <p className="mt-5 max-w-sm text-base leading-snug font-medium text-[var(--text-secondary)] sm:text-lg">
+            Every computer, laptop, scanner, CCTV camera, hard disk and RAM
+            stick carries its own QR label.
+          </p>
+          <p className="mt-4 max-w-sm text-sm font-semibold text-[var(--text-primary)]">
+            Pick the device. Drop in the issue. Skip the phone calls.
+          </p>
+        </div>
+
+        {/* Preset word list, left */}
+        <div
+          ref={wordsRef}
+          className="pointer-events-none absolute top-1/2 left-6 z-30 -translate-y-1/2 opacity-0 sm:left-12"
+        >
+          <ul aria-hidden="true">
+            {MEGA_WORDS.map((word, i) => (
+              <li
+                key={word}
+                ref={(el) => {
+                  wordRefs.current[i] = el;
+                }}
+                className="flex items-baseline gap-3 text-[clamp(2.1rem,5vw,4.6rem)] leading-[1.12] font-medium tracking-[-0.03em] whitespace-nowrap text-[var(--text-primary)]"
+                style={{ opacity: i === 0 ? 1 : 0.16 }}
+              >
+                <span className="text-[0.52em] transition-opacity duration-200" style={{ opacity: i === 0 ? 1 : 0 }}>
+                  →
+                </span>
+                {word}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Stack scene travelling line */}
+        <p
+          ref={stackTextRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-0 z-30 text-[clamp(2.6rem,6.5vw,6rem)] font-medium tracking-[-0.03em] whitespace-nowrap text-[var(--text-primary)] opacity-0 will-change-transform"
+        >
+          Take the shortcut. <CyclingWord reduced={reduced} />
+        </p>
+
+        {/* tick ruler */}
+        <div aria-hidden="true" className="absolute top-1/2 right-3 z-40 flex -translate-y-1/2 flex-col gap-[7px]">
+          {Array.from({ length: 28 }, (_, i) => (
+            <span key={i} className="block h-px w-2.5 bg-[var(--text-muted)]/45" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
